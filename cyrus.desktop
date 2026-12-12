@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CYRUS
+GenericName=Assistant
+Comment=Type to CYRUS and let it control your computer
+Exec=cyrus window
+Icon=cyrus
+Terminal=false
+Categories=Utility;

@@ -1,0 +1,16 @@
+{
+  "name": "driveedit",
+  "description": "Edit a Google Sheet or Doc: add a row, change one cell, add a line to a doc, or replace words in a doc. The user is asked to confirm automatically. Cannot delete or share files.",
+  "parameters": {
+    "file": "name of the doc or sheet",
+    "action": "add_row (sheet), set_cell (sheet), add_line (doc) or replace (doc)",
+    "text": "the new content; for add_row, the cells separated by | characters",
+    "cell": "for set_cell, such as B4",
+    "find": "for replace, the words to replace"
+  },
+  "permissions": ["network", "drive-write"],
+  "confirm": "Should I make that change?",
+  "untrusted_output": true,
+  "private_output": true,
+  "patterns": []
+}

@@ -1,0 +1,11 @@
+{
+  "name": "shutdown",
+  "description": "Shut down or restart the whole laptop (not just CYRUS). The user is asked to confirm automatically.",
+  "parameters": {"action": "shut down or restart"},
+  "permissions": ["power-off"],
+  "confirm": "Are you sure you want to {action} the laptop?",
+  "patterns": [
+    "(?:can you |please )?(?P<action>shut ?down|power off|turn off|restart|reboot) (?:the |my |this )?(?:laptop|computer|system|pc)(?: please)?",
+    "(?P<action>reboot)"
+  ]
+}

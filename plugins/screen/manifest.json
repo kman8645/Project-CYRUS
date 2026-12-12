@@ -1,0 +1,12 @@
+{
+  "name": "screen",
+  "description": "Take a screenshot, lock the screen, or put the laptop to sleep (only when clearly asked).",
+  "parameters": {"action": "screenshot, lock or sleep"},
+  "permissions": ["screen", "suspend"],
+  "patterns": [
+    "(?:take (?:a )?)?(?P<action>screenshot|screen shot)",
+    "(?P<action>lock)(?: the| my)?(?: screen| laptop| computer)",
+    "(?P<action>suspend)(?: the| my)? (?:laptop|computer)",
+    "put (?:the |my )?(?:laptop|computer) to (?P<action>sleep)"
+  ]
+}

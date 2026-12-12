@@ -1,0 +1,11 @@
+{
+  "name": "checkupdates",
+  "description": "Say whether CYRUS's git origin has newer code. Only looks; changes nothing.",
+  "parameters": {},
+  "permissions": ["network", "system-read"],
+  "patterns": [
+    "(?:(?:can|could) you |please )*check (?:for |if there are |if there's )?(?:any |new )*updates?(?: for (?:yourself|cyrus))?(?: please)?",
+    "(?:is|are) there (?:any |an |a )?(?:new )?updates?(?: available)?(?: for (?:yourself|cyrus))?",
+    "(?:am i|are you) (?:up to date|behind)"
+  ]
+}

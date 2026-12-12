@@ -1,0 +1,18 @@
+{
+  "name": "close",
+  "description": "Close an application's windows on the current workspace, or a browser tab by what's in its title (a website or a search). Not terminals.",
+  "parameters": {
+    "app": "app name; or for a browser tab, words from its title followed by 'tab', e.g. 'pi cases tab'; 'this tab' for the current one",
+    "workspace": "a number to close it on another workspace, or 'all' only if the user says everywhere; omit for the current one"
+  },
+  "permissions": [
+    "close-windows"
+  ],
+  "patterns": [
+    "(?:can you |please )?(?:close|quit|exit) (?:out of )?(?P<app>(?!(?:it|that|this|them)\\b).+? (?:everywhere|(?:on|in|across|from) (?:all|every)(?: of)?(?: the| my)? ?workspaces?|(?:on|in|from) workspace \\w+))(?: please)?",
+    "(?:can you |please )?close (?:out of )?(?:the |my )?(?P<app>(?:this )?(?:tab|page))(?: please| for me)?",
+    "(?:can you |please )?close (?:out of )?(?:the |my )?(?P<app>.+? (?:tab|search|page))(?: please| for me)?",
+    "(?:can you |please )?close (?:the |my )?(?P<app>(?:tab|search|page) (?:about|for|with|on) .+)",
+    "(?:can you |please )?(?:close|quit|exit)(?: out of)? (?:the |my )?(?!(?:it|that|this|them)\\b)(?!full ?screen)(?P<app>[\\w+.-]+(?: [\\w+.-]+){0,2}?)(?: app| window)?(?: please| for me)?"
+  ]
+}

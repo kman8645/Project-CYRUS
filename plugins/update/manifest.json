@@ -1,0 +1,12 @@
+{
+  "name": "update",
+  "description": "Pull the latest CYRUS code from its git origin (for example from another machine) and restart. Asks for a yes first.",
+  "parameters": {},
+  "permissions": ["network", "write-code"],
+  "claude": false,
+  "confirm": "Pull it?",
+  "patterns": [
+    "(?:(?:can|could) you |please )*(?:update|upgrade|sync|pull)(?: yourself| your ?self| cyrus| your code)(?: from (?:git ?hub|origin|the (?:other )?(?:laptop|machine|computer|repo)))?(?: please)?",
+    "(?:(?:can|could) you |please )*(?:pull|get|grab|fetch) (?:the |any |your )?(?:latest |new )?(?:updates?|changes|code)(?: from (?:git ?hub|origin))?(?: please)?"
+  ]
+}

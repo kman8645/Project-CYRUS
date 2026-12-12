@@ -1,0 +1,23 @@
+{
+  "name": "window",
+  "description": "Control windows: move one to a workspace, focus it, fullscreen, float, swap position, resize, list open windows, or go to the next or previous workspace.",
+  "parameters": {
+    "action": "move, focus, fullscreen, float, swap, bigger, smaller, list, next or previous",
+    "app": "app name, or words from the window title such as youtube or soldering; omit for the current window",
+    "workspace": "1 to 10, for move",
+    "direction": "left, right, up or down, for swap"
+  },
+  "permissions": ["windows"],
+  "patterns": [
+    "(?P<action>move|send|put|throw) (?:(?:the |my )?(?P<app>(?!(?:to|on|onto|into|over)\\b)[\\w+.-]+(?: (?!(?:to|on|onto|into|over)\\b)[\\w+.-]+){0,2}?) )?(?:over )?(?:to|on|onto|into) workspace (?:number )?(?P<workspace>\\d{1,2}|one|two|to|too|three|four|for|fore|five|six|seven|eight|nine|ten)",
+    "(?P<action>focus)(?: on)? (?:the |my )?(?P<app>[\\w+.-]+(?: [\\w+.-]+){0,2}?)(?: window)?",
+    "(?P<action>switch) to (?:the |my )?(?P<app>[\\w+.-]+(?: [\\w+.-]+){0,2}?) window",
+    "(?:(?:make|go|toggle|exit|leave) )?(?:(?:this|it|the window) )?(?P<action>full ?screen)(?: (?:this|it|the window|mode))?",
+    "(?P<action>float)(?: this| the)?(?: window)?",
+    "(?P<action>move|swap) (?:(?:this window|this|it|the window|window) )?(?:to the )?(?P<direction>left|right|up|down)",
+    "make (?:this|it|the window|this window) (?P<action>bigger|smaller)",
+    "what(?:'s| is) open",
+    "(?:what|which) windows (?:are|do i have) open",
+    "(?:go to the )?(?P<action>next|previous) workspace"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "cyrus.panel",
+  "name": "CYRUS control panel",
+  "version": "1.0.0",
+  "author": "CYRUS",
+  "description": "Control CYRUS and change its settings from the bar",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "CYRUS control panel", "description": "CYRUS status, controls, personality and tools", "category": "Tools", "allowMultiple": false, "defaultSection": "right" }
+}

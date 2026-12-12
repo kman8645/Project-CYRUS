@@ -1,0 +1,4 @@
+#!/bin/sh
+# Opens the typed CYRUS. Linked to ~/.local/bin/cyrus.
+root=$(dirname "$(readlink -f "$0")")
+PYTHONPATH="$root" exec "$root/.venv/bin/python" -m cyrus.app "$@"

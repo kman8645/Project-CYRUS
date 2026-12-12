@@ -1,0 +1,8 @@
+{
+  "name": "type",
+  "description": "Type dictated words into the focused window.",
+  "parameters": {"text": "words to type"},
+  "permissions": ["keyboard"],
+  "claude": false,
+  "patterns": ["(?:type|dictate)(?: this| out)?[:,]? (?P<text>.+)"]
+}

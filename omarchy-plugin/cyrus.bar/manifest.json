@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "cyrus.bar",
+  "name": "CYRUS",
+  "version": "1.0.0",
+  "author": "CYRUS",
+  "description": "Shows what CYRUS is doing; click to turn it on or off",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "CYRUS", "description": "CYRUS voice assistant status and on/off switch", "category": "Tools", "allowMultiple": false, "defaultSection": "right" }
+}

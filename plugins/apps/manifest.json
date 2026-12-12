@@ -1,0 +1,14 @@
+{
+  "name": "apps",
+  "description": "Open an installed application or web app. If there is no such app, it searches Google for it (Google Images for photos).",
+  "parameters": {
+    "app": "name of the app, e.g. spotify, browser, terminal, youtube",
+    "workspace": "1 to 10, only if the user names one; omit to open on the current workspace"
+  },
+  "permissions": [
+    "launch-apps"
+  ],
+  "patterns": [
+    "(?:can you |please )?(?:open|launch)(?: up)? (?:the |my )?(?!(?:it|that|this|them)\\b)(?!.*\\bvideos?\\b)(?P<app>[\\w+.-]+(?: [\\w+.-]+){0,7}?)(?: app)?(?: please| for me)?"
+  ]
+}

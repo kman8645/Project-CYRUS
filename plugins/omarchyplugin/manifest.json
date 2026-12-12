@@ -1,0 +1,11 @@
+{
+  "name": "omarchyplugin",
+  "description": "Install an Omarchy plugin: opens a terminal where the user pastes the plugin's git link.",
+  "parameters": {},
+  "permissions": ["launch-apps", "install-software"],
+  "claude": false,
+  "patterns": [
+    "(?:(?:can|could) you |you can |please )?(?:install|add)(?: a| an| some| the| another)?(?: new)? (?:omarch(?:y|i|ie)|(?:o |oh |a )?march(?:y|i|ie)) plug-?ins?(?: please| for me)?",
+    "(?:(?:can|could) you |you can |please )?(?:install|add)(?: a| an| some| the| another)?(?: new)? plug-?ins? (?:on|to|for|in|into) (?:my )?(?:omarch(?:y|i|ie)|(?:o |oh |a )?march(?:y|i|ie))(?: please| for me)?"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "clock",
+  "description": "Tell the current time or date.",
+  "parameters": {"what": "time or date"},
+  "permissions": ["compute"],
+  "patterns": [
+    "what(?:'s| is)? (?:the )?(?P<what>time|date)(?: is it| today)?",
+    "(?P<what>time|date)"
+  ]
+}

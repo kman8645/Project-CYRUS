@@ -1,0 +1,17 @@
+{
+  "name": "music",
+  "description": "Find a song, artist or video by name. YouTube starts playing; Spotify opens search results for the user to press play.",
+  "parameters": {
+    "query": "song, artist or video",
+    "service": "spotify or youtube",
+    "workspace": "1 to 10, only if the user names one; omit to open on the current workspace"
+  },
+  "permissions": [
+    "launch-apps",
+    "network"
+  ],
+  "patterns": [
+    "(?:play|put on) (?P<query>.+?) on (?P<service>spotify|youtube)",
+    "(?:play|put on) (?:some|the song|the album) (?!music\\b)(?P<query>.+)"
+  ]
+}

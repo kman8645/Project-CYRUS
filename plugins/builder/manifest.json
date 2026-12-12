@@ -1,0 +1,22 @@
+{
+  "name": "builder",
+  "description": "Write code: change CYRUS itself (new abilities, fixes, different behavior) or write a new Omarchy bar widget. The user reviews it and approves with their fingerprint before anything changes.",
+  "parameters": {
+    "request": "everything the user wants, in full detail"
+  },
+  "permissions": [
+    "write-code"
+  ],
+  "claude": true,
+  "patterns": [
+    "(?:build|make|create|write)(?: me| yourself)? (?:a )?(?:new )?(?:tool|plugin|command|feature)(?: that| to| for| which)? (?P<request>.+)",
+    "(?:(?:ok|okay|yes|yeah|sure|alright|cool)[, ]+)?(?:(?:can you|could you|please|go ahead and|let's|just)[, ]+)*(?:add|build|make|learn|create) (?:it|that|this)(?: feature| tool| then| in| to yourself)*(?: please| for me)?",
+    "(?:can you |could you |please )?(?:use claude(?: code)? to )?(?:improve|upgrade|update) yourself (?:so (?:that )?you can|so you could|to be able to|to) (?P<request>.+)",
+    "(?:can you |could you |please )?(?:use claude(?: code)? to )?teach yourself (?:how )?to (?P<request>.+)",
+    "(?:can you |could you |please )?use claude(?: code)? to (?:add|build|make|create|write)(?: yourself)? (?P<request>.+)",
+    "(?:can you |could you |please )?(?:change|edit|update|modify|rewrite|fix) your(?: own)? code(?: so (?:that )?| to |[,:]? and |[,:]? )(?P<request>.+)",
+    "(?:can you |could you |please )?(?:fix|change|modify|edit) yourself (?:so (?:that )?|to )(?P<request>.+)",
+    "(?:can you |could you |please )?(?P<request>change (?:how|the way) you .+)",
+    "(?:can you |could you |please )?(?P<request>(?:write|make|build|create|code)(?: me)? .*\\b(?:plug-?in|widget)\\b.+)"
+  ]
+}

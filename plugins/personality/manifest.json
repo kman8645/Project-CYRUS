@@ -1,0 +1,13 @@
+{
+  "name": "personality",
+  "description": "Change how CYRUS talks.",
+  "parameters": {"new": "a whole new personality", "tweak": "an adjustment such as more cheerful", "reset": "go back to normal"},
+  "permissions": ["write-settings"],
+  "claude": false,
+  "patterns": [
+    "(?:can you |could you |please )?(?:change|set|switch) your personality to (?:be )?(?P<new>.+)",
+    "(?:can you |could you |please )?(?:act|talk|speak|behave|sound) (?P<new>(?:like|as if) .+)",
+    "(?:can you |could you |please )?be (?P<tweak>(?:(?:a (?:little |bit |lot )?)?(?:more|less)) .+)",
+    "(?:can you |could you |please )?(?P<reset>reset your personality|(?:go (?:back )?to|be|use) (?:your )?(?:normal|default|old|original)(?: self| personality)?(?: again)?|be yourself(?: again)?|stop (?:acting|talking) like that)"
+  ]
+}

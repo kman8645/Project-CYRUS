@@ -1,0 +1,10 @@
+{
+  "name": "power",
+  "description": "Switch the laptop's power mode.",
+  "parameters": {"mode": "power saver, balanced or performance"},
+  "permissions": ["system-settings"],
+  "patterns": [
+    "(?:switch to |set |turn on |use )?(?P<mode>power saver|power saving|battery saver|balanced|performance)(?: mode)",
+    "(?:switch to |turn on )(?P<mode>power saver|power saving|battery saver)"
+  ]
+}

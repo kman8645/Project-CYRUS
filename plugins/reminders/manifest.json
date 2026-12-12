@@ -1,0 +1,14 @@
+{
+  "name": "reminders",
+  "description": "Set a timer or reminder, list them, or cancel them all.",
+  "parameters": {"amount": "number, for 'in N units'", "unit": "seconds, minutes or hours", "at": "clock time as 24-hour HH:MM, instead of amount and unit", "message": "what to remind about; omit for a plain timer", "action": "list or cancel; omit to set one"},
+  "permissions": ["timers", "notifications"],
+  "patterns": [
+    "(?:set |start )?(?:a |an )?timer for (?P<amount>\\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty) (?P<unit>seconds?|minutes?|hours?)",
+    "(?:set |start )?(?:a |an )?(?P<amount>\\d+|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty)[ -](?P<unit>second|minute|hour) timer",
+    "remind me in (?P<amount>\\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty) (?P<unit>seconds?|minutes?|hours?) (?:to |that |about )?(?P<message>.+)",
+    "remind me (?:to |that |about )?(?P<message>.+?) in (?P<amount>\\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty) (?P<unit>seconds?|minutes?|hours?)",
+    "(?P<action>list|show|what are)(?: me)?(?: my| the)? (?:reminders|timers)",
+    "(?P<action>cancel|clear)(?: all)?(?: of)?(?: my| the)? (?:reminders?|timers?)"
+  ]
+}

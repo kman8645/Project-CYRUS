@@ -1,0 +1,13 @@
+{
+  "name": "drive",
+  "description": "Read the user's Google Docs and Sheets: answer a question about one file, summarize it, or list recent files.",
+  "parameters": {"file": "name of the doc or sheet; omit to list recent files", "question": "what the user wants to know about it"},
+  "permissions": ["network", "drive-read"],
+  "untrusted_output": true,
+  "private_output": true,
+  "patterns": [
+    "(?:what are|list|show me)(?: my)?(?: recent)? (?:google (?:drive )?|drive )(?:files|docs|documents|sheets|spreadsheets)",
+    "what(?:'s| is) in (?:my |the )(?P<file>.+? (?:doc|document|sheet|spreadsheet))",
+    "(?:can you |please )?(?:read|summari[sz]e)(?: me)? (?:my |the )(?P<file>.+? (?:doc|document|sheet|spreadsheet))"
+  ]
+}

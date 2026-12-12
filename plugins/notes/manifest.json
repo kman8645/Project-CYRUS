@@ -1,0 +1,11 @@
+{
+  "name": "notes",
+  "description": "Save a note, or read back saved notes.",
+  "parameters": {"text": "note to save; omit to read notes"},
+  "permissions": ["filesystem"],
+  "patterns": [
+    "(?:take a |make a )?note(?: that|:)? (?P<text>.+)",
+    "remember to (?P<text>.+)",
+    "(?:read|show|list)(?: my)? notes"
+  ]
+}

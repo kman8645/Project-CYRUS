@@ -1,0 +1,24 @@
+{
+  "name": "mail",
+  "description": "Check the user's email: say which unread messages are important, list unread ones, or summarize the latest one (optionally from a sender). Read-only: cannot send, reply or delete.",
+  "parameters": {
+    "account": "icloud or school; omit for both",
+    "sender": "name or address, to find the latest email from them",
+    "latest": "yes to summarize the newest email; omit to list unread",
+    "important_only": "yes if they ask about important or urgent mail, or anything they need to know or do"
+  },
+  "permissions": [
+    "network",
+    "mail-read"
+  ],
+  "untrusted_output": true,
+  "private_output": true,
+  "patterns": [
+    "(?:can you |please )?(?:check|read)(?: me)? (?:my )?(?:new |unread )?(?:(?P<account>school|icloud|i cloud|apple) )?(?:e-?mails?|mail|inbox)(?: please)?",
+    "(?:do i have|did i get|have i got) (?:any )?(?:new |unread )?(?:(?P<account>school|icloud|i cloud|apple) )?(?:e-?mails?|mail)",
+    "(?:can you |please )?(?:read|summari[sz]e)(?: me)? (?:my |the )?(?P<latest>latest|last|newest|most recent) (?:(?P<account>school|icloud|i cloud|apple) )?(?:e-?mail|mail|message)(?: from (?P<sender>.+))?",
+    "(?:can you |please )?(?:read|summari[sz]e)(?: me)? (?:my |the |that )?(?:(?P<account>school|icloud|i cloud|apple) )?e-?mail from (?P<sender>.+)",
+    "(?:do i have|did i get|have i got|are there|is there|check for|check|read me|read)(?: any| my| the)? (?P<important_only>important|urgent)(?: new| unread)? (?:(?P<account>school|icloud|i cloud|apple) )?(?:e-?mails?|mail)",
+    "(?:(?:is there|do i have) )?(?:any|anything) (?P<important_only>important|urgent)(?: (?:e-?mails?|mail)| (?:in|on) my (?:(?P<account>school|icloud|i cloud|apple) )?(?:e-?mails?|mail|inbox))"
+  ]
+}

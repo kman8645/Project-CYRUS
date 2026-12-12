@@ -1,0 +1,10 @@
+{
+  "name": "weather",
+  "description": "Current temperature and wind at the user's location. No forecasts.",
+  "parameters": {},
+  "permissions": ["network"],
+  "patterns": [
+    "(?:what(?:'s| is) )?(?:the )?weather(?: like)?(?: today| right now| outside)?",
+    "how(?:'s| is) the weather(?: today| right now| outside)?"
+  ]
+}

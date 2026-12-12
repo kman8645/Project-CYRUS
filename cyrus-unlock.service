@@ -1,0 +1,14 @@
+[Unit]
+Description=Greet me when I unlock (CYRUS)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+WorkingDirectory=%h/Projects/cyrus
+Environment=PATH=/usr/share/omarchy/bin:/usr/local/bin:/usr/bin
+ExecStart=/usr/bin/python3 -m cyrus.unlock
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

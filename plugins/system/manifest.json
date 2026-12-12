@@ -1,0 +1,11 @@
+{
+  "name": "system",
+  "description": "Report this computer's battery, memory, disk space or CPU load.",
+  "parameters": {"what": "battery, memory, disk, cpu, or status for all"},
+  "permissions": ["system-read"],
+  "patterns": [
+    "(?:what(?:'s| is) )?(?:my |the )?(?P<what>battery|memory|ram|disk|storage|cpu)(?: level| percentage| usage| space| load| status)?(?: at)?",
+    "how much (?P<what>battery|memory|ram|disk|storage)(?: space)?(?: do i have)?(?: left| free)?",
+    "(?:system|computer) (?P<what>status)"
+  ]
+}

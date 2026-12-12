@@ -1,0 +1,12 @@
+{
+  "name": "calendar",
+  "description": "Read the user's calendar for today, tomorrow, a weekday or this week. Cannot add or change events.",
+  "parameters": {"day": "today, tomorrow, a weekday name, or this week"},
+  "permissions": ["network", "calendar-read"],
+  "untrusted_output": true,
+  "patterns": [
+    "(?:what(?:'s| is| do i have)|check|read)(?: is)?(?: on)?(?: my)? (?:calendar|schedule|agenda)(?: (?:for |on )?(?P<day>today|tomorrow|this week|monday|tuesday|wednesday|thursday|friday|saturday|sunday))?",
+    "what do i have (?:going on )?(?:on |for )?(?P<day>today|tomorrow|this week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)",
+    "(?:do i have )?any(?:thing)? (?:events|plans|meetings|going on) (?:on |for )?(?P<day>today|tomorrow|this week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+  ]
+}

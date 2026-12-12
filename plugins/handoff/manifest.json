@@ -1,0 +1,15 @@
+{
+  "name": "handoff",
+  "description": "Pass a task to the typed CYRUS on the desktop, or read out what the desktop session passed to the voice side.",
+  "parameters": {"task": "the task for the desktop session"},
+  "permissions": ["filesystem"],
+  "claude": false,
+  "untrusted_output": true,
+  "patterns": [
+    "(?:pass|hand|send|give|queue) (?:this|that|it|the following|a task)?\\s*(?:over )?(?:off )?to (?:the )?(?:desk ?top|text|typed|terminal)(?: session| cyrus| side)?[,:]?\\s+(?P<task>.+)",
+    "(?:hand ?off|hand-off) to (?:the )?(?:desk ?top|text|typed|terminal)(?: session| cyrus| side)?[,:]?\\s+(?P<task>.+)",
+    "(?:check|read|any|what(?:'s| is)? in) (?:the |my )?(?:hand ?off|hand-off)s?",
+    "what did the (?:desk ?top|text|typed|terminal)(?: session| cyrus| side)? (?:send|pass|hand)(?: to)?(?: me| you)?",
+    "anything from the (?:desk ?top|text|typed|terminal)(?: session| cyrus| side)?"
+  ]
+}

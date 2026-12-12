@@ -1,0 +1,11 @@
+{
+  "name": "memory",
+  "description": "Remember a lasting fact about the user or their projects, forget one, or list them. Save only when the user asks or states a clear preference about themselves.",
+  "parameters": {"action": "remember, forget or list", "fact": "the fact, written in third person"},
+  "permissions": ["filesystem"],
+  "patterns": [
+    "(?P<action>remember) (?:that )?(?!to )(?P<fact>.+)",
+    "(?P<action>forget) (?:that |about )?(?!it$|that$)(?P<fact>.+)",
+    "what do you (?P<action>remember|know)(?: about me)?"
+  ]
+}

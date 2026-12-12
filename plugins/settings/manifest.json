@@ -1,0 +1,11 @@
+{
+  "name": "settings",
+  "description": "Turn night light, do not disturb, or bluetooth on or off.",
+  "parameters": {"setting": "night light, do not disturb, or bluetooth", "state": "on or off"},
+  "permissions": ["system-settings"],
+  "patterns": [
+    "(?:turn|switch) (?P<state>on|off) (?:the |my )?(?P<setting>night ?light|do not disturb|blue ?tooth)",
+    "(?:turn|switch) (?:the |my )?(?P<setting>night ?light|do not disturb|blue ?tooth) (?P<state>on|off)",
+    "(?P<setting>night ?light|do not disturb|blue ?tooth) (?P<state>on|off)"
+  ]
+}

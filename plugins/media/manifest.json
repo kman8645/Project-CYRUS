@@ -1,0 +1,11 @@
+{
+  "name": "media",
+  "description": "Control music or video that is already open: play, pause, next, previous.",
+  "parameters": {"action": "play, pause, next or previous"},
+  "permissions": ["media"],
+  "patterns": [
+    "(?P<action>play|pause|resume)(?: the| my)?(?: music| song| video)?",
+    "(?P<action>next|previous|skip|last)(?: this)?(?: song| track| video)",
+    "(?P<action>skip)(?: it| this)?"
+  ]
+}

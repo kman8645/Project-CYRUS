@@ -1,0 +1,10 @@
+{
+  "name": "undo",
+  "description": "Undo the last change CYRUS made to its own code.",
+  "parameters": {},
+  "permissions": ["write-code"],
+  "claude": false,
+  "patterns": [
+    "(?:can you |could you |please )?(?:undo|revert|reverse|roll back) (?:that|the|your|that last|the last|your last)(?: last)?(?: code)? changes?(?: to your(?:self| code))?(?: please)?"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "look",
+  "description": "Look at the user's screen and answer a question about it: explain an error, summarize a page. Only when they ask about what is on screen.",
+  "parameters": {"question": "what the user wants to know about the screen"},
+  "permissions": ["screen-read", "network"],
+  "untrusted_output": true,
+  "patterns": [
+    "what(?:'s| is) on (?:my |the )?screen",
+    "what am i looking at",
+    "(?P<question>(?:look at|read|explain|summarize|check) (?:my |the |this )?(?:screen|error|page)(?: for me)?)",
+    "(?P<question>what does (?:this|that) error (?:mean|say))"
+  ]
+}

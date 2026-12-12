@@ -1,0 +1,17 @@
+{
+  "name": "video",
+  "description": "Find a YouTube video on a topic and open it so it plays.",
+  "parameters": {
+    "query": "what the video should be about",
+    "workspace": "1 to 10, only if the user names one; omit to open on the current workspace"
+  },
+  "permissions": [
+    "launch-apps",
+    "network"
+  ],
+  "patterns": [
+    "(?:can you |please )?(?:find|pull up|show|play|put on|get|open)(?: me)?(?: a| an| the| some)? (?:youtube )?videos? (?:of|about|on|for) (?P<query>.+?)(?: on youtube)?(?: please| for me)?",
+    "(?:can you |please )?(?:find|pull up|show)(?: me)? (?P<query>.+?) on youtube(?: please| for me)?",
+    "(?:can you |please )?(?:find|pull up|show)(?: me)?(?: a| the)? youtube video (?P<query>.+)"
+  ]
+}

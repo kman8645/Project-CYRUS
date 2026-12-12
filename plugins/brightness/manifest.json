@@ -1,0 +1,11 @@
+{
+  "name": "brightness",
+  "description": "Change the screen brightness.",
+  "parameters": {"action": "up or down", "level": "percent from 5 to 100, to set an exact brightness"},
+  "permissions": ["display"],
+  "patterns": [
+    "(?:turn )?(?:the |my )?(?:screen )?brightness (?P<action>up|down)",
+    "turn (?P<action>up|down) (?:the |my )?(?:screen )?brightness",
+    "(?:set |turn )?(?:the |my )?(?:screen )?brightness(?: to)? (?P<level>\\d{1,3})(?:\\s*%| percent)?"
+  ]
+}

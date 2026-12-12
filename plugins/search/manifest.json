@@ -1,0 +1,17 @@
+{
+  "name": "search",
+  "description": "Open a web or YouTube search in the browser. It does not read the results.",
+  "parameters": {
+    "query": "what to search for",
+    "site": "google or youtube",
+    "workspace": "1 to 10, only if the user names one; omit to open on the current workspace"
+  },
+  "permissions": [
+    "browser"
+  ],
+  "patterns": [
+    "(?:search|look on) (?P<site>youtube|google) for (?P<query>.+)",
+    "(?:search for|search up|google|look up) (?P<query>.+?) on (?P<site>youtube|google)",
+    "(?:search for|search up|search|google|look up) (?P<query>.+)"
+  ]
+}

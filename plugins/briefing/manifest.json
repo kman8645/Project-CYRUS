@@ -1,0 +1,13 @@
+{
+  "name": "briefing",
+  "description": "A daily briefing: time, date, weather, battery, calendar, unread email count and reminders.",
+  "parameters": {},
+  "untrusted_output": true,
+  "permissions": ["network", "system-read"],
+  "patterns": [
+    "(?:give me |read me )?(?:my |a |the )?(?:morning |daily |evening )?briefing",
+    "brief me",
+    "good morning",
+    "what(?:'s| does) my day look(?: like)?"
+  ]
+}
