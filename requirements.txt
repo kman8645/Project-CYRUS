@@ -1,0 +1,12 @@
+# Python packages CYRUS needs in .venv (installed by `bash install.sh`).
+# Speech (left out by `bash install.sh --no-voice`):
+faster-whisper
+kokoro-onnx
+sounddevice
+numpy
+# Calendar:
+icalendar
+recurring-ical-events
+caldav
+# Not listed: PyGObject ("gi", used for the fingerprint check) comes from the system
+# (Omarchy ships python-gobject); the standard library covers everything else.

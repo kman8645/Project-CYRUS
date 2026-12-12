@@ -62,6 +62,7 @@ class FeatureTest(unittest.TestCase):
         self.assertEqual(sum(c[0] == "systemd-run" for c in calls), 2)
         self.assertEqual(sorted(i["message"] for i in reminders.pending()), ["later", "missed while off"])
 
+    @unittest.skipUnless("dice" in loaded, "dice plugin not installed")
     def test_roll_dice(self):
         with mock.patch("secrets.randbelow", return_value=3):
             for text in ["roll a die", "Roll the dice.", "Hey Cyrus, can you roll dice for me?"]:

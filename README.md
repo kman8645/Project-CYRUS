@@ -7,28 +7,56 @@ Text-mode core of the assistant of a personal voice assistant.
     python -m unittest discover -s tests
 
 ## For friends: installing CYRUS
-1. Clone it (use the repository link you were given):
+1. Clone it (use the repository link you were given) and run the installer:
 
        git clone <repo-url> ~/Projects/cyrus     # for example https://github.com/<owner>/Project-CYRUS
        cd ~/Projects/cyrus
+       bash install.sh
 
-2. Tell it who you are. It asks your name, what to call you and an optional note, and
-   writes `data/about-me.txt` (it asks before replacing an existing one). Until then CYRUS
-   just says "you" and doesn't guess a name:
+   Use `bash install.sh` (not `./install.sh`) so it works from fish and without the
+   executable bit. It works from wherever you cloned, never needs sudo and never installs
+   system packages: it tells you what is missing and how to get it. It explains each step
+   and asks before big things (the ~340 MB voice download, installing `uv`, starting the
+   service). It sets up the Python environment, voice models, the `cyrus` command,
+   desktop entry, service and bar widgets, then asks who you are (`data/about-me.txt`;
+   until then CYRUS just says "you").
+2. Add "CYRUS" and "CYRUS panel" to the bar from Omarchy's bar settings.
+3. Optional extras, only needed for those features: Ollama (local model), email and
+   calendar (`python -m cyrus.accounts`), and Google Drive sign-in (see "Google Drive").
+4. Keep your own plugins in `~/.config/cyrus/plugins` (or the folder in `CYRUS_PLUGINS`),
+   so updates never touch them.
+5. Update with "update yourself" or `python -m cyrus.app update`. It only fast-forwards
+   and asks first. If an update changes `requirements.txt`, run `bash install.sh` again:
+   it installs the new packages and refreshes everything else without redoing finished work.
 
+`install.sh` options:
+
+- `--yes` accepts the default answer to every question (still never installs system
+  packages, and never starts the service unless you also give `--start`)
+- `--start` enables and starts CYRUS (voice and unlock greeting) without asking
+- `--no-voice` sets up typed chat only: no speech packages, voice models or services
+- `--dry-run` prints every action without changing anything
+- `--uninstall` removes what the script installed (asks first). It never touches `data/`,
+  the checkout, `models/` or `~/.config/cyrus`
+- `--help` lists these
+
+<details>
+<summary>Manual install (what the script does, step by step)</summary>
+
+1. Clone it, then tell it who you are (writes `data/about-me.txt`, asks before replacing):
+
+       git clone <repo-url> ~/Projects/cyrus
+       cd ~/Projects/cyrus
        python -m cyrus.app setup
 
-3. Create the venv and install the packages (see "Voice setup" below for the commands).
-4. Download the Kokoro voice models (also in "Voice setup").
-5. Link the `cyrus` launcher and desktop file (see "Typing to CYRUS") and install the
-   service (see "Background service").
-6. Add "CYRUS" and "CYRUS panel" to the bar from Omarchy's bar settings (`omarchy-plugin/`).
-7. Optional extras, only needed for those features: Ollama (local model), email and
-   calendar (`python -m cyrus.accounts`), and Google Drive sign-in (see "Google Drive").
-8. Keep your own plugins in `~/.config/cyrus/plugins` (or the folder in `CYRUS_PLUGINS`),
-   so updates never touch them.
-9. Update with "update yourself" or `python -m cyrus.app update`. It only fast-forwards
-   and asks first.
+2. Create the venv and install the packages (see "Voice setup" below for the commands).
+3. Download the Kokoro voice models (also in "Voice setup").
+4. Link the `cyrus` launcher and desktop file (see "Typing to CYRUS") and install the
+   service (see "Background service"). The service files assume `%h/Projects/cyrus`.
+5. Copy `omarchy-plugin/cyrus.bar` and `omarchy-plugin/cyrus.panel` to
+   `~/.config/omarchy/plugins/` and add them from Omarchy's bar settings.
+
+</details>
 
 Changes CYRUS makes to its own code are reviewed and approved by fingerprint. Nothing is
 pushed anywhere unless the file `data/auto-push` exists (an empty file is enough).
@@ -70,7 +98,7 @@ facts) in your default editor. It expects CYRUS in `~/Projects/cyrus`.
 
 ## Voice setup
     uv venv --python 3.12 .venv
-    uv pip install --python .venv/bin/python faster-whisper kokoro-onnx sounddevice numpy icalendar recurring-ical-events caldav
+    uv pip install --python .venv/bin/python -r requirements.txt
     mkdir -p models/kokoro && cd models/kokoro
     curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
     curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
@@ -237,6 +265,7 @@ yourself" (or "pull the latest updates"): it says what's new and pulls only afte
 then restarts. "Check for updates" only looks. In a terminal:
 `.venv/bin/python -m cyrus.app check` and `.venv/bin/python -m cyrus.app update`.
 It only fast-forwards, and won't pull if its folder has unsaved changes or both sides changed.
+If an update changes `requirements.txt`, run `bash install.sh` again to install the new packages.
 Your `data/` (memory, API key, logs) is never part of the repo.
 
 ## Email and iCloud calendar
