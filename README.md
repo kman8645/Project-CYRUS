@@ -7,9 +7,9 @@ Text-mode core of the assistant of a personal voice assistant.
     python -m unittest discover -s tests
 
 ## For friends: installing CYRUS
-1. Clone it (use the repository link you were given) and run the installer:
+1. Clone it and run the installer:
 
-       git clone <repo-url> ~/Projects/cyrus     # for example https://github.com/<owner>/Project-CYRUS
+       git clone https://github.com/kman8645/Project-CYRUS ~/Projects/cyrus
        cd ~/Projects/cyrus
        bash install.sh
 
