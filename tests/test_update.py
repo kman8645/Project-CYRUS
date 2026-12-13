@@ -141,7 +141,7 @@ class UpdateTest(unittest.TestCase):
         with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.print"), \
                 mock.patch.object(selfedit, "git", return_value=""), \
                 mock.patch.object(selfedit, "changed_files", return_value=[]), \
-                mock.patch.object(selfedit, "fingerprint_ok", return_value=True), \
+                mock.patch.object(selfedit, "approved", return_value=True), \
                 mock.patch.object(selfedit, "run_tests", return_value=(True, "")), \
                 mock.patch.object(selfedit, "apply"), mock.patch.object(selfedit, "restart_ok", return_value=True), \
                 mock.patch.object(selfedit.builder, "say"), mock.patch.object(update, "push", return_value="") as push:

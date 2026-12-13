@@ -67,7 +67,7 @@ def tool_rules(plugins):
         "Whenever the user asks you to add, build, write, fix or change something you can't already do with another tool, "
         "use builder straight away. Never tell them to say a particular phrase, and never say you can't edit yourself. "
         "Put everything they want in the request. Only if you can't tell what they want, ask one short question first. "
-        "They approve the change with their fingerprint, so you don't need to ask permission. "
+        "They approve the change with their fingerprint or login password, so you don't need to ask permission. "
         "Example, for 'can you write an omarchy plugin that shows my battery':\n"
         '[tool:{"name": "builder", "args": {"request": "Write an Omarchy bar widget that shows the battery level."}}]\n'
         "If the user asks you to pass something to the desktop session, tell them to say 'pass this to the desktop' "

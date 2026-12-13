@@ -34,7 +34,7 @@ def system_prompt(window=False):
         f"cd {config.ROOT} && {python} -m cyrus.app remember \"the fact\"\n"
         f"Your own source code is in {config.ROOT}. Don't edit it yourself. To change it, run: "
         f"cd {config.ROOT} && {python} -m cyrus.app change \"everything the user wants, in detail\"\n"
-        "That drafts the change, then opens a terminal where the user reviews it and approves by fingerprint.\n"
+        "That drafts the change, then opens a terminal where the user reviews it and approves by fingerprint or login password.\n"
         "You may search and read their Google Drive docs and sheets when they ask (say, to summarize project ATLAS). "
         f"Read-only: cd {config.ROOT} && {python} -m cyrus.app drive list, or "
         f"cd {config.ROOT} && {python} -m cyrus.app drive read \"file name\".\n"

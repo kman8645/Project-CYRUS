@@ -111,10 +111,38 @@ class SelfEditTest(unittest.TestCase):
             with mock.patch("subprocess.run", side_effect=error), mock.patch("builtins.print"):
                 self.assertFalse(selfedit.fingerprint_ok())
 
-    def test_review_without_a_fingerprint_changes_nothing(self):
+    def test_password_or_fingerprint_approves(self):
+        def approve(prints, finger, password):
+            with mock.patch.object(selfedit, "has_fingerprint", return_value=prints), \
+                    mock.patch.object(selfedit, "fingerprint_ok", return_value=finger) as fp, \
+                    mock.patch.object(selfedit, "password_ok", return_value=password), mock.patch("builtins.print"):
+                return selfedit.approved(), fp.called
+
+        self.assertEqual(approve(True, True, False), (True, True))
+        self.assertEqual(approve(True, False, True), (True, True))
+        self.assertEqual(approve(True, False, False), (False, True))
+        self.assertEqual(approve(False, True, True), (True, False))  # no sensor: straight to password
+        self.assertEqual(approve(False, True, False), (False, False))
+
+    def test_has_fingerprint_and_password_check(self):
+        out = lambda code, text: mock.Mock(returncode=code, stdout=text, stderr="")
+        with mock.patch("subprocess.run", return_value=out(0, "Fingerprints for user:\n - #0: right-index-finger")):
+            self.assertTrue(selfedit.has_fingerprint())
+        for result in (out(0, "no fingerprints enrolled"), out(1, ""), OSError):
+            kwargs = {"side_effect": result} if isinstance(result, type) else {"return_value": result}
+            with mock.patch("subprocess.run", **kwargs):
+                self.assertFalse(selfedit.has_fingerprint())
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0)):
+            self.assertTrue(selfedit.password_ok())
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=1)):
+            self.assertFalse(selfedit.password_ok())
+        with mock.patch("subprocess.run", side_effect=KeyboardInterrupt), mock.patch("builtins.print"):
+            self.assertFalse(selfedit.password_ok())
+
+    def test_review_without_approval_changes_nothing(self):
         base, tree, summary = self.propose(self.howdy)
         with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.print"), \
-                mock.patch.object(selfedit, "fingerprint_ok", return_value=False), \
+                mock.patch.object(selfedit, "approved", return_value=False), \
                 mock.patch.object(selfedit, "run_tests") as tests:
             selfedit.review(base, tree, summary, "say howdy")
         tests.assert_not_called()

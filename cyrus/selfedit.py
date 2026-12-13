@@ -1,10 +1,11 @@
 """CYRUS changes its own code when you ask.
 
 1. Claude Code edits a copy of the project. It can only read and write files there.
-2. A terminal shows you exactly what changed. Touch the fingerprint sensor to accept.
+2. A terminal shows you exactly what changed. Touch the fingerprint sensor or type your login password to accept.
 3. The tests run on that exact change. If they pass, it goes live and CYRUS restarts.
 4. If CYRUS won't start afterwards, or you say "undo that change", it's reverted.
 """
+import getpass
 import os
 import re
 import shutil
@@ -40,7 +41,7 @@ run(**args), which returns a short sentence to be spoken. Optional manifest keys
 can run it), "untrusted_output" (the reply quotes outside content) and "private_output" (the
 reply is never kept in the conversation). See cyrus/plugins.py.
 
-Your change is shown to the user, who accepts it with their fingerprint. Then the tests run,
+Your change is shown to the user, who accepts it with their fingerprint or login password. Then the tests run,
 and if they pass it goes live and CYRUS restarts.
 
 Keep CYRUS's safety rules: no general shell access; risky actions need a spoken yes; text from
@@ -257,6 +258,36 @@ def fingerprint_ok(tries=3):
     return False
 
 
+def has_fingerprint():
+    """True if a sensor exists and you have saved prints. Any error means no."""
+    try:
+        done = subprocess.run(["fprintd-list", getpass.getuser()], capture_output=True, text=True,
+                              errors="replace", timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return done.returncode == 0 and "#0" in done.stdout
+
+
+def password_ok():
+    """True only if PAM (through sudo) accepts your login password. Anything else is a no."""
+    try:
+        done = subprocess.run(["sudo", "-k", "-v", "-p", "Login password to accept: "], timeout=600)
+        subprocess.run(["sudo", "-k"], capture_output=True, timeout=10)
+    except (KeyboardInterrupt, OSError, subprocess.SubprocessError):
+        print()
+        return False
+    return done.returncode == 0
+
+
+def approved():
+    """Fingerprint first when you have one, otherwise (or if it fails) your login password."""
+    if has_fingerprint():
+        print("Touch the fingerprint sensor, or wait to use your password instead.", flush=True)
+        if fingerprint_ok():
+            return True
+    return password_ok()
+
+
 def review(base, tree, summary, request):
     """Runs in a terminal. You see the change and decide."""
     if not sys.stdin.isatty():
@@ -271,8 +302,8 @@ def review(base, tree, summary, request):
     if risky := [f for f in files if f.startswith(SENSITIVE)]:
         print(f"\n\033[33mCareful: this touches code that keeps CYRUS safe: {', '.join(risky)}\033[0m")
     print("\nScroll up to see every line.")
-    print("\nTouch the fingerprint sensor to accept, or press Ctrl+C to throw it away.", flush=True)
-    if not fingerprint_ok():
+    print("\nApprove with your fingerprint or login password, or press Ctrl+C to throw it away.", flush=True)
+    if not approved():
         print("Thrown away. Nothing changed.")
         return
     print("Running tests...")
