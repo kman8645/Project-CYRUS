@@ -20,6 +20,15 @@ class Gate:
         return rms >= max(threshold * FOLLOW_UP_GAIN, self.ambient * AMBIENT_MARGIN)
 
 
+def voiced_level(levels, threshold):
+    """RMS over the voiced blocks only, so pre-roll and trailing silence don't dilute it.
+
+    `levels` is the RMS of each block of the clip.
+    """
+    voiced = [l for l in levels if l > threshold] or list(levels)
+    return (sum(l * l for l in voiced) / len(voiced)) ** 0.5 if voiced else 0.0
+
+
 def confident(segment):
     """False for a transcript piece whisper itself doubts."""
     return (getattr(segment, "no_speech_prob", 0.0) <= MAX_NO_SPEECH

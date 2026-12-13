@@ -15,7 +15,7 @@ import sounddevice as sd
 from faster_whisper import WhisperModel
 
 from . import config, plugins, setup, update
-from .gate import Gate, adapt_threshold, confident
+from .gate import AMBIENT_MARGIN, FOLLOW_UP_GAIN, Gate, adapt_threshold, confident, voiced_level
 from .greeting import greeting
 from .router import Router
 from .tts import Voice, sentences
@@ -69,6 +69,11 @@ class Ears:
 
     def level(self, block):
         return float(np.sqrt(np.mean(block**2)))
+
+    def voiced_level(self, audio):
+        """Loudness of the voiced blocks of a clip, ignoring pre-roll and trailing silence."""
+        levels = [self.level(audio[i:i + BLOCK]) for i in range(0, len(audio), BLOCK)]
+        return voiced_level(levels, self.threshold)
 
     def calibrate(self):
         levels = [self.level(self.blocks.get()) for _ in range(40)]
@@ -212,6 +217,7 @@ def main():
         print('Listening. Say "Hey Cyrus". Ctrl+C to quit.')
         gate = Gate()
         awake_until = 0.0
+        after_bare_wake = False  # the next reply answers a bare "Hey Cyrus"
         greeted = False  # waiting for a question after an unlock greeting
         while True:
             if greeting_requested():
@@ -243,13 +249,23 @@ def main():
             if not said_wake_word:
                 if not follow_up:
                     continue
-                rms = ears.level(audio)
-                if not text or config.FOLLOW_UP_REQUIRES_WAKE or not gate.directed(rms, ears.threshold):
+                rms = ears.voiced_level(audio)
+                # The first reply after a bare "Hey Cyrus" only has to be confidently transcribed.
+                loud = after_bare_wake or gate.directed(rms, ears.threshold)
+                if not text or config.FOLLOW_UP_REQUIRES_WAKE or not loud:
                     # Probably room chatter: remember it and close the window.
+                    if not text:
+                        print(f"(follow-up dropped: nothing confidently transcribed; level {rms:.4f})")
+                    elif config.FOLLOW_UP_REQUIRES_WAKE:
+                        print("(follow-up dropped: follow-ups need the wake word)")
+                    else:
+                        need = max(ears.threshold * FOLLOW_UP_GAIN, gate.ambient * AMBIENT_MARGIN)
+                        print(f"(follow-up dropped: too quiet, level {rms:.4f} < needed {need:.4f})")
                     gate.reject(rms)
-                    awake_until, greeted = 0.0, False
+                    awake_until, greeted, after_bare_wake = 0.0, False, False
                     continue
                 command = text
+            after_bare_wake = False
             if command:
                 print(f"You: {command}")
                 set_status("thinking")
@@ -257,6 +273,7 @@ def main():
                 listen_for = router.listen_for
             else:
                 reply, listen_for = "Yes?", AFTER_WAKE
+                after_bare_wake = True
             if reply:
                 greeted = False  # you're talking to it, so stay on
                 print(f"CYRUS: {reply}")
