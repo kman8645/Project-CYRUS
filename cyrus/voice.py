@@ -14,7 +14,7 @@ import numpy as np
 import sounddevice as sd
 from faster_whisper import WhisperModel
 
-from . import config, plugins, setup
+from . import config, plugins, setup, update
 from .gate import Gate, adapt_threshold, confident
 from .greeting import greeting
 from .router import Router
@@ -198,6 +198,7 @@ def main():
         print(f"Skipped plugin {error}")
     router = Router(loaded, locked=is_locked)
     setup.hint()
+    threading.Thread(target=update.watch, daemon=True).start()  # only notifies, never updates
     set_status("loading")
     print("Loading speech models...")
     ears, mouth = Ears(), Mouth()

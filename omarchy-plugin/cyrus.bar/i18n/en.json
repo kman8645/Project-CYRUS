@@ -4,5 +4,6 @@
   "listening": "CYRUS is listening for “Hey Cyrus”. Click to turn off.",
   "conversing": "CYRUS is still listening. Just talk. Click to turn off.",
   "thinking": "CYRUS is thinking…",
-  "speaking": "CYRUS is speaking…"
+  "speaking": "CYRUS is speaking…",
+  "updates": "An update is waiting. Say “update yourself”."
 }

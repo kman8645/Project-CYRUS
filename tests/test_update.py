@@ -148,6 +148,62 @@ class UpdateTest(unittest.TestCase):
             selfedit.review("base", "tree", "summary", "request")
         push.assert_called_once_with()
 
+    def add_public(self):
+        """Give this machine a public remote whose master starts where this machine is."""
+        self.public, self.pub_other = self.origin.parent / "public.git", self.origin.parent / "pub_other"
+        real_run(["git", "init", "-q", "--bare", "-b", "master", str(self.public)], check=True)
+        g(self.root, "push", "-q", str(self.public), "HEAD:master")
+        g(self.root, "remote", "add", "public", str(self.public))
+        real_run(["git", "clone", "-q", str(self.public), str(self.pub_other)], check=True)
+
+    def publish_public(self, name, text=None):
+        (self.pub_other / name).write_text(text or name)
+        g(self.pub_other, "add", "-A")
+        g(self.pub_other, "commit", "-q", "-m", f"public {name}")
+        g(self.pub_other, "push", "-q", "origin", "master")
+
+    def test_public_is_merged_after_origin(self):
+        self.add_public()
+        self.publish("new.txt")
+        self.publish_public("pub.txt")
+        replies, others = self.voice("update yourself", "yes")
+        self.assertIn("public pub.txt", replies[0])
+        self.assertIn("Pulled 1 update", replies[1])
+        self.assertIn("Merged 1 from public", replies[1])
+        self.assertTrue((self.root / "new.txt").exists())
+        self.assertTrue((self.root / "pub.txt").exists())
+        self.assertEqual([c[0] for c in others], ["systemd-run"])
+
+    def test_public_only_update_keeps_local_extras(self):
+        self.add_public()
+        (self.root / "mine.txt").write_text("mine")
+        g(self.root, "add", "-A")
+        g(self.root, "commit", "-q", "-m", "mine")
+        self.publish_public("pub.txt")
+        self.assertIn("Public has 1 update", update.check())
+        self.assertIn("Merged 1 from public", self.voice("update yourself", "yes")[0][1])
+        self.assertTrue((self.root / "mine.txt").exists())
+        self.assertTrue((self.root / "pub.txt").exists())
+        self.assertIn("up to date", update.check())
+
+    def test_public_conflict_is_aborted(self):
+        self.add_public()
+        (self.root / "start.txt").write_text("mine")
+        g(self.root, "commit", "-q", "-am", "mine")
+        self.publish_public("start.txt", "theirs")
+        replies, others = self.voice("update yourself", "yes")
+        self.assertIn("conflicted", replies[1])
+        self.assertEqual((self.root / "start.txt").read_text(), "mine")
+        self.assertEqual(g(self.root, "status", "--porcelain"), "")
+        self.assertEqual(others, [])
+
+    def test_without_public_nothing_changes(self):
+        self.assertNotIn("public", g(self.root, "remote").split())
+        self.publish("new.txt")
+        with mock.patch.object(update, "restart"):
+            reply = update.pull()
+        self.assertEqual(reply, "Pulled 1 update. Restarting.")
+
     def test_terminal_commands(self):
         self.publish("new.txt")
         with mock.patch("builtins.print") as out:
