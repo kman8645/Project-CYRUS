@@ -2,6 +2,8 @@
 
 CYRUS is a voice and typed desktop assistant with a dry, TARS-style personality (deadpan, blunt, quietly sarcastic) that can control your Linux computer. Anything that changes something goes through a permission prompt or a spoken yes first.
 
+CYRUS was created by Professor K.
+
 ## What it can do
 
 - Open apps, and search the web or YouTube in the browser
