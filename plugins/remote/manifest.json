@@ -1,0 +1,17 @@
+{
+  "name": "remote",
+  "description": "Send a command to another paired computer of the user's, turn the remote control listener on or off, and approve or deny a request waiting on this computer.",
+  "parameters": {
+    "action": "on, off, approve or deny",
+    "device": "name of the paired computer",
+    "command": "what to do there"
+  },
+  "permissions": ["network"],
+  "claude": false,
+  "untrusted_output": true,
+  "patterns": [
+    "(?:turn|switch) (?P<action>on|off) (?:the )?remote control(?: please)?",
+    "(?P<action>approve|deny) (?:the |that |this )?remote (?:request|command)(?: please)?",
+    "(?:on|at) (?:the |my )?(?P<device>[\\w-]+)(?: computer| laptop| machine| pc)?[, ]+(?P<command>.+)"
+  ]
+}

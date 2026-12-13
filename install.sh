@@ -198,6 +198,24 @@ step1() {
   local missing=0
   have git && say "  git: found" || { say "  git: MISSING. Install it with: sudo pacman -S git (CYRUS updates need it)"; missing=1; }
   have curl && say "  curl: found" || { say "  curl: MISSING. Install it with: sudo pacman -S curl (needed to download models)"; missing=1; }
+  # Optional: only remote control needs Tailscale. Never counts as missing, never installed here.
+  if [ "$NOVOICE" != 1 ]; then
+    if have tailscale; then
+      say "  tailscale: found"
+      if have systemctl && systemctl is-active --quiet tailscaled 2>/dev/null; then
+        say "  tailscaled service: active"
+      else
+        say "  tailscaled service: not active (start it with: sudo systemctl enable --now tailscaled)"
+      fi
+      if timeout 10 tailscale status >/dev/null 2>&1; then
+        say "  tailscale: logged in"
+      else
+        say "  tailscale: not logged in (run: sudo tailscale up)"
+      fi
+    else
+      say "  tailscale: not installed (optional, needed for remote control between your CYRUS devices). Install with: sudo pacman -S tailscale && sudo systemctl enable --now tailscaled && sudo tailscale up"
+    fi
+  fi
   if have uv; then
     say "  uv: found"
   else

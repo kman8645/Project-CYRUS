@@ -21,6 +21,8 @@ CYRUS was created by Professor K.
 - Type dictated words into the focused window
 - Change its own code or write a new Omarchy bar widget after you approve by fingerprint, and undo the last change
 - Check for updates and pull them from git
+- Control your other paired computers over Tailscale ("on the desktop, open Firefox"). It is off until you say "turn on remote control". Pair with `python -m cyrus.remote pair THIS-NAME OTHER-NAME OTHER-TAILSCALE-IP` on both computers, using the same phrase. Each request is signed. The target works out the risk itself: harmless requests (opening apps, volume, brightness, time, weather, media, workspaces) run once you approve them on the computer you spoke to, and everything else waits for "approve the remote request" on the target. Remote requests never run chained actions or use Claude.
+  - Tailscale setup (the installer only checks for it and never installs it): `sudo pacman -S tailscale`, then `sudo systemctl enable --now tailscaled`, then `sudo tailscale up`. Both devices must sign in to the same Tailscale account. The remote listener runs inside the main cyrus service, so there is no extra service to enable.
 - Change its personality ("act like a pirate", "go back to normal"), pass tasks between the voice and typed sides, install Omarchy plugins, and a few small extras (dice, coin flip, unit conversion)
 
 ## Requirements and supported systems

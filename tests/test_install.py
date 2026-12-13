@@ -46,6 +46,13 @@ class InstallScriptTests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertEqual(os.listdir(home), [])
             self.assertIn("--no-voice", r.stdout)
+            self.assertNotIn("tailscale", r.stdout)
+
+    def test_tailscale_check_is_not_fatal(self):
+        with tempfile.TemporaryDirectory() as home:
+            r = run_script("--dry-run", "--yes", home=home)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("tailscale:", r.stdout)
 
     def test_help(self):
         with tempfile.TemporaryDirectory() as home:
