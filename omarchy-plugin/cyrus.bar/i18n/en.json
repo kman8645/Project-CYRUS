@@ -5,5 +5,8 @@
   "conversing": "CYRUS is still listening. Just talk. Click to turn off.",
   "thinking": "CYRUS is thinking…",
   "speaking": "CYRUS is speaking…",
-  "updates": "An update is waiting. Say “update yourself”."
+  "updates": "An update is waiting. Say “update yourself”.",
+  "drafting": "Drafting change…",
+  "draftReady": "Draft ready for review",
+  "draftFailed": "Draft failed or stopped"
 }

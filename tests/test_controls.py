@@ -3,7 +3,7 @@ import subprocess
 import unittest
 from unittest import mock
 
-from cyrus import config, plugins
+from cyrus import config, platform, plugins
 
 loaded, errors = plugins.load_all(config.PLUGIN_DIR)
 
@@ -17,6 +17,12 @@ def route(text):
 
 
 class ControlsTest(unittest.TestCase):
+    def setUp(self):
+        # These tests are about the Omarchy commands, whatever desktop they run on.
+        patcher = mock.patch.object(platform, "_backend", platform.Hyprland())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_all_load(self):
         self.assertEqual(errors, [])
 
@@ -180,6 +186,57 @@ class ControlsTest(unittest.TestCase):
         with mock.patch("subprocess.run") as run:
             self.assertIn("terminals alone", loaded["close"].run(app="terminal"))
         run.assert_not_called()
+
+    def test_volume_uses_wpctl(self):
+        with mock.patch("subprocess.run", return_value=mock.Mock(stdout="Volume: 0.50\n")) as run:
+            self.assertEqual(loaded["volume"].run(action="up"), "Volume 50%.")
+        self.assertEqual(run.call_args_list[0].args[0],
+                         ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "10%+"])
+
+    def test_volume_falls_back_to_pactl(self):
+        calls = []
+
+        def fake(command, **kwargs):
+            calls.append(command)
+            if command[0] == "wpctl":
+                raise FileNotFoundError("wpctl")
+            return mock.Mock(stdout="Volume: front-left: 26214 /  40% / -23.94 dB,   front-right: 26214 /  40%\n")
+
+        with mock.patch("subprocess.run", side_effect=fake):
+            self.assertEqual(loaded["volume"].run(level="40"), "Volume 40%.")
+            self.assertEqual(loaded["volume"].run(action="mute"), "Muted.")
+            self.assertEqual(loaded["volume"].run(action="down"), "Volume 40%.")
+        pactl = [c for c in calls if c[0] == "pactl"]
+        self.assertIn(["pactl", "set-sink-volume", "@DEFAULT_SINK@", "40%"], pactl)
+        self.assertIn(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "1"], pactl)
+        self.assertIn(["pactl", "set-sink-volume", "@DEFAULT_SINK@", "30%"], pactl)  # 10 below the 40 it read
+
+    def test_weather_location_comes_from_config_without_omarchy(self):
+        weather = loaded["weather"].run.__globals__
+        urls = []
+
+        def fake_open(request, timeout):
+            urls.append(request.full_url)
+            return mock.MagicMock(**{"__enter__.return_value.read.return_value": b"+5C|Clear|->3km/h"})
+
+        with mock.patch.object(platform, "_backend", platform.Backend()), \
+                mock.patch.object(weather["config"], "weather_location", return_value="Leeds"), \
+                mock.patch.dict(weather, {"place": ""}), \
+                mock.patch("urllib.request.urlopen", side_effect=fake_open):
+            self.assertIn("Leeds:", loaded["weather"].run())
+        self.assertIn("/Leeds?", urls[0])
+
+    def test_cosmic_says_what_it_cannot_do(self):
+        with mock.patch.object(platform, "_backend", platform.Cosmic()):
+            self.assertIn("COSMIC", loaded["window"].run(action="list"))
+            self.assertIn("COSMIC", loaded["workspace"].run(number="3"))
+            self.assertIn("COSMIC", loaded["close"].run(app="spotify"))
+            self.assertIn("COSMIC", loaded["settings"].run(setting="night light", state="on"))
+
+    def test_other_desktops_skip_omarchy_only_things(self):
+        with mock.patch.object(platform, "_backend", platform.Cinnamon()), mock.patch("subprocess.Popen") as popen:
+            self.assertIn("only work on Omarchy", loaded["omarchyplugin"].run())
+        popen.assert_not_called()
 
 
 if __name__ == "__main__":

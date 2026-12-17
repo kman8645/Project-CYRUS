@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from cyrus import accounts, calendar_feed, chain, config, desktop, llm, plugins
+from cyrus import accounts, calendar_feed, chain, config, desktop, llm, platform, plugins
 from cyrus.router import Router
 
 offline = llm.Unavailable("offline")
@@ -20,8 +20,9 @@ class CyrusTest(unittest.TestCase):
             # Tests must never read real accounts.
             mock.patch.object(accounts, "FILE", Path(tmp.name) / "accounts.json"),
             mock.patch.object(calendar_feed, "LINKS_FILE", Path(tmp.name) / "links"),
-            # Tests must never move real windows.
-            mock.patch.object(desktop, "hyprctl", side_effect=OSError),
+            # Tests must never move real windows: use the Omarchy backend, with hyprctl unavailable.
+            mock.patch.object(platform, "_backend", platform.Hyprland()),
+            mock.patch.object(platform.Hyprland, "hyprctl", side_effect=OSError),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)

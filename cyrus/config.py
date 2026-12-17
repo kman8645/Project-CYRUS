@@ -34,6 +34,17 @@ VOICE_POLISH = 0.2  # 0 for a completely natural sound
 
 # Kept outside the project so it can't be committed by accident.
 API_KEY_FILE = Path.home() / ".config" / "cyrus" / "api_key"
+# Where the weather is for, when the desktop doesn't know (Omarchy saves its own). A city name, or empty to guess.
+WEATHER_FILE = Path.home() / ".config" / "cyrus" / "weather_location"
+
+
+def weather_location():
+    if place := os.environ.get("CYRUS_WEATHER_LOCATION"):
+        return place.strip()
+    try:
+        return WEATHER_FILE.read_text().strip()
+    except OSError:
+        return ""
 
 
 def api_key():

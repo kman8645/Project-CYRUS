@@ -9,8 +9,9 @@
 """
 import json
 import sys
+import time
 
-from . import config, desktop, humor, memory, personality, swearing
+from . import config, desktop, humor, memory, personality, platform, selfedit, swearing
 from .plugins import load_plugin
 
 PERSONALITIES = {
@@ -34,7 +35,10 @@ def state():
     for name, style in PERSONALITIES.items():
         if changes == [style]:
             mode = name
-    return {"humor": humor.level(), "swearing": swearing.enabled(), "personality": mode}
+    draft = selfedit.drafting()
+    drafting = {"elapsed": max(0, int(time.time() - draft["started"])), "request": draft["request"]} if draft else False
+    return {"humor": humor.level(), "swearing": swearing.enabled(), "personality": mode, "drafting": drafting,
+            "ready": (config.DATA_DIR / "draft-ready").exists()}
 
 
 def run_tool(name):
@@ -48,7 +52,7 @@ def run_tool(name):
 def edit_memory():
     """Open the memory file in the default text editor."""
     try:
-        desktop.spawn(["omarchy-launch-editor", str(memory.editable_file())])
+        desktop.spawn(platform.backend().editor_command(memory.editable_file()))
     except OSError:
         return "Couldn't open the memory file."
     return "Opening the memory file."

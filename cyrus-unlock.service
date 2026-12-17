@@ -5,7 +5,8 @@ PartOf=graphical-session.target
 
 [Service]
 WorkingDirectory=%h/Projects/cyrus
-Environment=PATH=/usr/share/omarchy/bin:/usr/local/bin:/usr/bin
+# /usr/share/omarchy/bin only exists on Omarchy, which is harmless elsewhere.
+Environment=PATH=/usr/share/omarchy/bin:/usr/local/bin:/usr/bin:/usr/sbin:/bin
 ExecStart=/usr/bin/python3 -m cyrus.unlock
 Restart=on-failure
 RestartSec=10

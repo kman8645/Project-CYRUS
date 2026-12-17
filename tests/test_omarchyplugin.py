@@ -1,13 +1,18 @@
 import unittest
 from unittest import mock
 
-from cyrus import config, plugins
+from cyrus import config, platform, plugins
 from cyrus.router import Router
 
 loaded, errors = plugins.load_all(config.PLUGIN_DIR)
 
 
 class OmarchyPluginTest(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(platform, "_backend", platform.Hyprland())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_phrases(self):
         router = Router(loaded)
         for text in [

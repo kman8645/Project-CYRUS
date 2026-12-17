@@ -4,7 +4,7 @@ import subprocess
 import sys
 import time
 
-from . import config
+from . import config, platform
 
 INSTRUCTIONS = """You write one plugin for CYRUS, a voice assistant on Omarchy Linux (Hyprland).
 Create exactly two files in a new subfolder of the current directory, named with lowercase letters:
@@ -30,7 +30,7 @@ TIME_LIMIT = 300
 
 
 def notify(message):
-    subprocess.run(["notify-send", "--urgency=critical", "--", "CYRUS", message], timeout=10)
+    platform.backend().notify("CYRUS", message, urgent=True)
 
 
 def say(message):
@@ -61,7 +61,7 @@ def open_review():
     """Open a terminal running the review, where you approve or delete the draft."""
     script = 'cd "$1" && "$2" -m cyrus.drafts; printf "\\nPress Enter to close."; read -r _'
     subprocess.Popen(
-        ["uwsm-app", "--", "xdg-terminal-exec", "sh", "-c", script, "review", str(config.ROOT), sys.executable],
+        [*platform.backend().terminal_command(), "sh", "-c", script, "review", str(config.ROOT), sys.executable],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True,
     ).wait()

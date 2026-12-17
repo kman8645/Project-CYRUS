@@ -27,10 +27,26 @@ CYRUS was created by Professor K.
 
 ## Requirements and supported systems
 
-CYRUS is built and tested on Omarchy Linux only (Arch, Hyprland, Quickshell, systemd user services).
+CYRUS is built and tested on Omarchy Linux (Arch, Hyprland, Quickshell, systemd user services). It also has desktop support for Linux Mint and Pop!_OS, described below. macOS and Windows are not supported.
 
-- Other Linux systems with systemd may run the text, voice and online features, but the desktop-control tools depend on Hyprland and Omarchy commands and will not work elsewhere.
-- macOS and Windows are not supported.
+### Supported desktops
+
+CYRUS picks its desktop from `XDG_CURRENT_DESKTOP`, `XDG_SESSION_TYPE` and whether `hyprctl` exists (`cyrus/platform.py`, one backend per desktop).
+
+| Desktop | Windows and workspaces | Lock, power, bluetooth, night light, notifications |
+| --- | --- | --- |
+| Omarchy (Hyprland) | Full, through `hyprctl` | `omarchy-*` commands |
+| Linux Mint Cinnamon (X11) | `wmctrl` and `xdotool`. Full screen works, but float, swap and resize do not | `loginctl`, `systemctl`, `bluetoothctl`, `gsettings`, `notify-send` |
+| Pop!_OS or Ubuntu GNOME on X11 | Same as Cinnamon | Same as Cinnamon |
+| GNOME on Wayland | Not possible (see below) | Same as Cinnamon |
+| Pop!_OS COSMIC | Not possible (see below) | `loginctl`, `systemctl`, `bluetoothctl`, `notify-send`. No night light or do not disturb |
+
+Known limitations:
+
+- **COSMIC and GNOME on Wayland: no window control.** Neither desktop lets another program list, focus, move or close windows or switch workspaces, so CYRUS says so out loud ("COSMIC doesn't let me list, move, focus or close windows or switch workspaces yet. I can still open apps.") instead of failing. Opening apps, volume, locking, power and the rest still work. On GNOME, choose the "GNOME on Xorg" session at login to get window control.
+- The Omarchy bar widgets (`omarchy-plugin/`) and "install an Omarchy plugin" are Omarchy-only and are skipped on other desktops. There is no tray indicator for other desktops yet.
+- Volume uses `wpctl`, or `pactl` if there is no `wpctl`. Screenshots on Mint, GNOME and Pop need `gnome-screenshot` (COSMIC uses `cosmic-screenshot`). Typing needs `wtype` on Wayland or `xdotool` on X11. Brightness and power mode still use Omarchy commands.
+- I could not run these backends on real Mint, GNOME or COSMIC machines while writing them. Please report anything that misbehaves.
 
 You also need:
 
@@ -46,7 +62,7 @@ You also need:
     cd ~/Projects/cyrus
     bash install.sh
 
-Use `bash install.sh` (not `./install.sh`) so it works from fish and without the executable bit. It never needs sudo and never installs system packages: it tells you what is missing and how to get it. It explains each step and asks before big things (the voice download, installing `uv`, starting the service). It sets up the Python environment, voice models, the `cyrus` command, desktop entry, services and bar widgets. Run it again any time: it skips finished work.
+Use `bash install.sh` (not `./install.sh`) so it works from fish and without the executable bit. It never needs sudo and never installs system packages: it tells you what is missing and how to get it. It reads `/etc/os-release`: on Arch and Omarchy it uses the pacman hints, and on Linux Mint and Pop!_OS it checks for `python3-gi`, `python3-venv`, `libportaudio2`, `fprintd`, `wmctrl`, `xdotool`, `libnotify-bin` and `playerctl`, then prints the one `sudo apt install ...` line for you to run yourself. The Omarchy bar widget step is skipped on other systems. It explains each step and asks before big things (the voice download, installing `uv`, starting the service). It sets up the Python environment, voice models, the `cyrus` command, desktop entry, services and bar widgets. Run it again any time: it skips finished work.
 
 Options:
 
@@ -93,7 +109,7 @@ To stop the unlock greeting: `systemctl --user disable --now cyrus-unlock`
 - Nothing is pushed anywhere unless the file `data/auto-push` exists (an empty file is enough).
 - CYRUS can read email but never send or delete. Your logins live in `~/.config/cyrus`, which the typed CYRUS is not allowed to read.
 
-Accepting a code change uses an enrolled fingerprint (`omarchy-setup-security-fingerprint`) if there is one, otherwise your login password.
+Accepting a code change uses an enrolled fingerprint (`omarchy-setup-security-fingerprint` on Omarchy, `fprintd-enroll` elsewhere) if there is one, otherwise your login password. The review opens in `xdg-terminal-exec` or `x-terminal-emulator`, or your desktop's own terminal if neither exists.
 
 ## Updating
 
@@ -123,6 +139,7 @@ You can also just ask CYRUS to build something ("write an Omarchy widget that sh
 - **Google Drive sign-in.** Personal Google accounts only. Create a project at https://console.cloud.google.com, enable the Drive, Docs and Sheets APIs, set up the Google Auth Platform with audience External and publish the app (otherwise sign-in expires weekly), create a Desktop app client and download its JSON, then run `.venv/bin/python -m cyrus.gdrive`. Renaming and moving need the full Drive scope, so sign in again if you signed in before they existed.
 - **Claude.** CYRUS uses Claude Code if it is signed in. Otherwise put an API key in `~/.config/cyrus/api_key` or set `ANTHROPIC_API_KEY`.
 - **Offline chat model.** Run `ollama pull qwen2.5:3b` (and `qwen2.5:1.5b` for tool picking). If Claude can't be reached, CYRUS chats with the local model, tells you once, and switches back by itself. It only chats, so it can't run tools. This works by voice, with `python -m cyrus` and in the chat window, but not in the terminal `cyrus`, which is Claude Code itself.
+- **Weather location.** Omarchy supplies it. Elsewhere, set `CYRUS_WEATHER_LOCATION` or put a city name in `~/.config/cyrus/weather_location`. With neither, the weather service guesses from your IP address.
 - **Environment variables.** `CYRUS_CHAT_MODEL` (default `qwen2.5:3b`), `CYRUS_CHAT_TIMEOUT` (180 seconds), `CYRUS_LOCAL_MODEL` (`qwen2.5:1.5b`), `OLLAMA_URL` (point it at another machine's Ollama), `CYRUS_DATA` (data folder), `CYRUS_WHISPER_MODEL`, `CYRUS_WAKE_MODEL`, `CYRUS_CLAUDE_MODEL`, `CYRUS_APP_MODEL`. Timing settings are in `cyrus/config.py`.
 - **Backup.** These live only on your machine: `data/memory.json`, `data/about-me.txt`, `data/drafts`, `data/reminders.json`, `data/changes`, `data/gaps.jsonl` and `~/.config/cyrus/api_key`. Keep any backup private, since it holds your API key if you use one.
 - **Manual run and tests.**

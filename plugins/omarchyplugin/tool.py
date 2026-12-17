@@ -1,5 +1,7 @@
 import subprocess
 
+from cyrus import platform
+
 # The link is typed into the terminal by the user, never taken from speech or Claude.
 # No --yes: Omarchy's own checks and questions still apply.
 SCRIPT = """
@@ -17,9 +19,11 @@ read -r _
 
 
 def run():
+    if not platform.is_omarchy():
+        return "Omarchy plugins only work on Omarchy."
     # uwsm-app gives the terminal its own unit, so it stays open if CYRUS restarts.
     subprocess.Popen(
-        ["uwsm-app", "--", "xdg-terminal-exec", "sh", "-c", SCRIPT],
+        [*platform.backend().terminal_command(), "sh", "-c", SCRIPT],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     return "I opened a terminal. Paste the plugin's link there."

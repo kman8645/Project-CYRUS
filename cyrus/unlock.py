@@ -4,7 +4,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import reminders
+from . import platform, reminders
 
 GREET_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "cyrus-greet"
 LOCKED, UNLOCKED = 0, 1
@@ -23,7 +23,7 @@ def watch(check, on_unlock, pause=lambda: time.sleep(1.5)):
 
 
 def lock_state():
-    return subprocess.run(["omarchy-hyprland-session-locked"], capture_output=True, timeout=10).returncode
+    return platform.backend().lock_state()
 
 
 def is_locked():

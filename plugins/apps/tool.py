@@ -4,19 +4,19 @@ import os
 import re
 from pathlib import Path
 
-from cyrus import config, desktop
+from cyrus import config, desktop, platform
 from cyrus.plugins import load_plugin
 
 PICTURES = re.compile(r"\b(photos?|pictures?|pics|images?|wallpapers?)\b", re.IGNORECASE)
 
-# Spoken words that don't match an app's listed name.
+# Spoken words that don't match an app's listed name. The desktop says which app each one means.
 ALIASES = {
-    "browser": "omarchy-browser",
-    "web browser": "omarchy-browser",
-    "terminal": "omarchy-terminal",
-    "editor": "omarchy-launch-editor",
-    "files": "org.gnome.Nautilus",
-    "file manager": "org.gnome.Nautilus",
+    "browser": "browser",
+    "web browser": "browser",
+    "terminal": "terminal",
+    "editor": "editor",
+    "files": "files",
+    "file manager": "files",
 }
 
 
@@ -46,8 +46,6 @@ def find(spoken, apps):
     wanted = normalize(spoken)
     if not wanted:
         return None
-    if wanted in ALIASES:
-        return ALIASES[wanted], wanted
     if wanted in apps:
         return apps[wanted]
     # "spotify" for "Spotify Player", "claude" for "Claude Desktop"
@@ -61,7 +59,15 @@ def find(spoken, apps):
 
 
 def run(app="", workspace=""):
-    match = find(app, installed())
+    command = None
+    if normalize(app) in ALIASES:
+        try:
+            command = platform.backend().launcher(ALIASES[normalize(app)])
+        except platform.Unsupported as e:
+            return str(e)
+        match = (command[-1], normalize(app))
+    else:
+        match = find(app, installed())
     if not match:
         if not app.strip():
             return "Open what?"
@@ -72,6 +78,6 @@ def run(app="", workspace=""):
     matches = load_plugin(config.PLUGIN_DIR / "close").run.__globals__["matches"]
     is_this_app = lambda c: c.lower() == desktop_id.lower() or matches(c, name)
     # uwsm-app gives the app its own unit, so it stays open if CYRUS restarts.
-    desktop.open_app(["gtk-launch", desktop_id], is_this_app, name=name, workspace=workspace)
+    desktop.open_app(command or ["gtk-launch", desktop_id], is_this_app, name=name, workspace=workspace)
     n = desktop.workspace_number(workspace)
     return f"Opening {name} on workspace {n}." if n else f"Opening {name}."

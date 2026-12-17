@@ -1,12 +1,14 @@
 import contextlib
 import io
 import json
+import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from cyrus import config, humor, memory, panel, personality, plugins
+from cyrus import config, humor, memory, panel, personality, platform, plugins
 from cyrus.router import Router
 
 
@@ -30,7 +32,18 @@ class PanelTest(unittest.TestCase):
         return json.loads(out)
 
     def test_defaults(self):
-        self.assertEqual(self.state("state"), {"humor": 75, "swearing": True, "personality": "normal"})
+        self.assertEqual(self.state("state"), {"humor": 75, "swearing": True, "personality": "normal",
+                                               "drafting": False, "ready": False})
+
+    def test_shows_a_draft_in_progress(self):
+        now = time.time()
+        info = {"pid": os.getpid(), "started": now - 134, "heartbeat": now, "request": "say howdy"}
+        (config.DATA_DIR / "drafting.json").write_text(json.dumps(info))
+        (config.DATA_DIR / "draft-ready").write_text("x")
+        state = self.state("state")
+        self.assertEqual(state["drafting"]["request"], "say howdy")
+        self.assertIn(state["drafting"]["elapsed"], range(134, 138))
+        self.assertTrue(state["ready"])
 
     def test_changes_settings(self):
         self.assertEqual(self.state("humor", "25")["humor"], 25)
@@ -50,11 +63,13 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(humor.level(), 50)
 
     def test_edit_memory_opens_the_file_in_the_editor(self):
-        with mock.patch.object(panel.desktop, "spawn") as spawn:
-            code, out = self.run_panel("edit", "memory")
         path = config.DATA_DIR / "memory.json"
-        self.assertEqual((code, out.strip()), (0, "Opening the memory file."))
-        spawn.assert_called_once_with(["omarchy-launch-editor", str(path)])
+        for backend, command in ((platform.Hyprland(), ["omarchy-launch-editor", str(path)]),
+                                 (platform.Cinnamon(), ["xdg-open", str(path)])):
+            with mock.patch.object(panel.desktop, "spawn") as spawn, mock.patch.object(platform, "_backend", backend):
+                code, out = self.run_panel("edit", "memory")
+            self.assertEqual((code, out.strip()), (0, "Opening the memory file."))
+            spawn.assert_called_once_with(command)
         self.assertEqual(json.loads(path.read_text()), [])
 
     def test_edit_memory_keeps_existing_facts(self):

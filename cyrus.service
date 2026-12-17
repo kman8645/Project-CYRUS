@@ -9,7 +9,8 @@ Environment=PYTHONUNBUFFERED=1
 # More threads mostly burn battery without making speech recognition faster.
 Environment=OMP_NUM_THREADS=2
 Environment=OMP_WAIT_POLICY=PASSIVE
-Environment=PATH=%h/.local/state/omarchy/agent-accounts/bin:%h/.local/bin:/usr/share/omarchy/bin:/usr/local/bin:/usr/bin
+# The omarchy folders are only used on Omarchy. Anywhere else they don't exist, which is harmless.
+Environment=PATH=%h/.local/state/omarchy/agent-accounts/bin:%h/.local/bin:/usr/share/omarchy/bin:/usr/local/bin:/usr/bin:/usr/sbin:/bin
 ExecStart=%h/Projects/cyrus/.venv/bin/python -m cyrus.voice
 ExecStopPost=/bin/sh -c 'echo off > %t/cyrus-status'
 Restart=on-failure

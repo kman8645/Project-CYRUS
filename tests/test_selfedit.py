@@ -1,10 +1,13 @@
+import json
+import os
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from cyrus import config, persona, plugins, selfedit
+from cyrus import config, persona, platform, plugins, selfedit
 from cyrus.router import Router
 
 loaded = plugins.load_all(config.PLUGIN_DIR)[0]
@@ -20,6 +23,9 @@ class SelfEditTest(unittest.TestCase):
         patcher = mock.patch.object(config, "ROOT", self.root)
         patcher.start()
         self.addCleanup(patcher.stop)
+        data = mock.patch.object(config, "DATA_DIR", self.root / "data")
+        data.start()
+        self.addCleanup(data.stop)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         (self.root / "greet.py").write_text("WORD = 'hello'\n")
         (self.root / ".gitignore").write_text("data/\n")
@@ -73,7 +79,8 @@ class SelfEditTest(unittest.TestCase):
                 (work / "omarchy-plugin" / widget / "manifest.json").write_text("{}")
             return edit
 
-        with mock.patch.object(selfedit, "WIDGETS", home), mock.patch.object(selfedit, "OMARCHY", "true"):
+        with mock.patch.object(selfedit, "WIDGETS", home), mock.patch.object(selfedit, "OMARCHY", "true"), \
+                mock.patch.object(platform, "_backend", platform.Hyprland()):
             base, tree, _ = self.propose(add("alex.clock"))
             selfedit.apply(base, tree, "a clock widget")
             self.assertTrue((home / "alex.clock" / "manifest.json").exists())
@@ -84,6 +91,30 @@ class SelfEditTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "already have"):
                 selfedit.apply(base, tree, "clash")
 
+    def test_widgets_are_left_alone_off_omarchy(self):
+        home = self.root / "data" / "widgets"
+        (self.root / "omarchy-plugin" / "alex.clock").mkdir(parents=True)
+        with mock.patch.object(selfedit, "WIDGETS", home), mock.patch.object(platform, "_backend", platform.Cinnamon()), \
+                mock.patch("subprocess.run") as run:
+            selfedit.sync_widgets(["alex.clock"])
+        self.assertFalse(home.exists())
+        run.assert_not_called()
+
+    def test_review_terminal_is_picked_for_the_desktop(self):
+        folder = self.root / "change"
+        with mock.patch("subprocess.Popen") as popen, mock.patch.object(platform, "_backend", platform.Hyprland()):
+            selfedit.open_review(folder)
+        self.assertEqual(popen.call_args.args[0][:3], ["uwsm-app", "--", "xdg-terminal-exec"])
+        found = {"x-terminal-emulator": "/usr/bin/x-terminal-emulator"}
+        with mock.patch("subprocess.Popen") as popen, mock.patch.object(platform, "_backend", platform.Cinnamon()), \
+                mock.patch("shutil.which", side_effect=found.get):
+            selfedit.open_review(folder)
+        self.assertEqual(popen.call_args.args[0][:4], ["x-terminal-emulator", "-e", "sh", "-c"])
+        self.assertEqual(popen.call_args.args[0][-1], str(folder))
+        with mock.patch.object(platform, "_backend", platform.Cinnamon()), mock.patch("shutil.which", return_value=None):
+            with self.assertRaises(OSError):  # main() catches this and shows how to review by hand
+                selfedit.open_review(folder)
+
     def test_claude_can_start_a_change(self):
         answer = '[tool:{"name": "builder", "args": {"request": "Write a battery widget."}}]'
         with mock.patch("cyrus.llm.ask_claude", return_value=answer), \
@@ -92,6 +123,64 @@ class SelfEditTest(unittest.TestCase):
         self.assertIn("Drafting", reply)
         self.assertIn("Write a battery widget.", run.call_args.args[0][-1])
         self.assertIn("i want my battery on the bar", run.call_args.args[0][-1])
+
+    def test_drafting_status_file_lifecycle(self):
+        data = self.root / "data"
+        seen = []
+
+        def edit(work):
+            seen.append(selfedit.drafting())
+            seen.append(json.loads((data / "drafting.json").read_text()))
+            self.howdy(work)
+
+        with mock.patch.object(config, "DATA_DIR", data):
+            self.assertIsNone(selfedit.drafting())
+            self.propose(edit)
+            self.assertFalse((data / "drafting.json").exists())  # removed on success
+            self.assertEqual(seen[1]["pid"], os.getpid())
+            self.assertEqual(seen[1]["request"], "say howdy")
+            self.assertEqual(seen[0]["pid"], os.getpid())
+            with self.assertRaises(ValueError):  # and on failure
+                self.propose(lambda work: None)
+            self.assertFalse((data / "drafting.json").exists())
+            def slow(work):
+                raise subprocess.TimeoutExpired("claude", 600)
+
+            with self.assertRaises(ValueError):  # and on timeout
+                self.propose(slow)
+            self.assertFalse((data / "drafting.json").exists())
+
+    def test_heartbeat_is_refreshed(self):
+        data = self.root / "data"
+        with mock.patch.object(config, "DATA_DIR", data), mock.patch.object(selfedit, "HEARTBEAT", 0.05):
+            with selfedit.drafting_status("slow one"):
+                first = json.loads((data / "drafting.json").read_text())["heartbeat"]
+                time.sleep(0.4)
+                self.assertGreater(json.loads((data / "drafting.json").read_text())["heartbeat"], first)
+
+    def test_stale_drafting_file_counts_as_not_drafting(self):
+        data = self.root / "data"
+        data.mkdir()
+        path = data / "drafting.json"
+        now = time.time()
+
+        def write(**changes):
+            path.write_text(json.dumps({"pid": os.getpid(), "started": now - 60, "heartbeat": now,
+                                        "request": "x", **changes}))
+
+        with mock.patch.object(config, "DATA_DIR", data):
+            write()
+            self.assertIsNotNone(selfedit.drafting())
+            write(heartbeat=now - 60)  # heartbeat stopped
+            self.assertIsNone(selfedit.drafting())
+            self.assertFalse(path.exists())
+            write()  # process is gone
+            with mock.patch("os.kill", side_effect=ProcessLookupError):
+                self.assertIsNone(selfedit.drafting())
+            self.assertFalse(path.exists())
+            path.write_text("not json")
+            self.assertIsNone(selfedit.drafting())
+            self.assertFalse(path.exists())
 
     def test_no_change_explains_why(self):
         with self.assertRaisesRegex(ValueError, "Not possible"):

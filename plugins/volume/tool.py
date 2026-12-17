@@ -1,23 +1,15 @@
-import subprocess
-
-SINK = "@DEFAULT_AUDIO_SINK@"
-
-
-def wpctl(*args):
-    return subprocess.run(["wpctl", *args], capture_output=True, text=True, timeout=5, check=True).stdout
+from cyrus import platform
 
 
 def run(action=None, level=None):
     if level:
-        percent = max(0, min(100, int(str(level).rstrip("%"))))
-        wpctl("set-volume", SINK, f"{percent}%")
+        platform.set_volume(max(0, min(100, int(str(level).rstrip("%")))))
     elif action in ("up", "down"):
-        wpctl("set-volume", "-l", "1.0", SINK, "10%" + ("+" if action == "up" else "-"))
+        platform.change_volume(10 if action == "up" else -10)
     elif action == "mute":
-        wpctl("set-mute", SINK, "1")
+        platform.set_mute(True)
         return "Muted."
     elif action != "unmute":
         return "Up, down, mute, or a number."
-    wpctl("set-mute", SINK, "0")
-    current = round(float(wpctl("get-volume", SINK).split()[1]) * 100)
-    return f"Volume {current}%."
+    platform.set_mute(False)
+    return f"Volume {platform.volume()}%."

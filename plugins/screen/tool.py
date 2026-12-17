@@ -1,5 +1,7 @@
 import subprocess
 
+from cyrus import platform
+
 
 def start(*command):
     subprocess.Popen(
@@ -10,14 +12,18 @@ def start(*command):
 
 def run(action=""):
     action = action.lower().replace(" ", "")
-    if action == "screenshot":
-        start("uwsm-app", "--", "omarchy-capture-screenshot", "fullscreen", "save")
-        return "Screenshot taken."
-    if action == "lock":
-        start("omarchy-system-lock")
-        return "Locking."
-    if action in ("sleep", "suspend"):
-        # A short delay so CYRUS can finish talking first.
-        start("systemd-run", "--user", "--quiet", "--on-active=4", "systemctl", "suspend")
-        return "Going to sleep."
+    desk = platform.backend()
+    try:
+        if action == "screenshot":
+            start(*desk.screenshot_command())
+            return "Screenshot taken."
+        if action == "lock":
+            start(*desk.lock_command())
+            return "Locking."
+        if action in ("sleep", "suspend"):
+            # A short delay so CYRUS can finish talking first.
+            start("systemd-run", "--user", "--quiet", "--on-active=4", *desk.power_command("suspend"))
+            return "Going to sleep."
+    except platform.Unsupported as e:
+        return str(e)
     return "Screenshot, lock, or sleep."

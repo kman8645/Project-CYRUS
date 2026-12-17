@@ -28,5 +28,8 @@
   "memory": "Memory",
   "editMemory": "Edit memory file",
   "working": "Working…",
+  "drafting": "Drafting change…",
+  "draftReady": "Draft ready for review",
+  "draftFailed": "Draft failed or stopped",
   "error": "Couldn't reach CYRUS."
 }

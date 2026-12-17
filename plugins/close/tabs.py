@@ -1,8 +1,8 @@
 """Finds a browser tab by its title and closes it, by pressing the browser's own shortcuts."""
-import json
 import re
-import subprocess
 import time
+
+from cyrus import platform
 
 BROWSERS = ("zen", "chromium", "firefox", "brave-browser", "google-chrome")
 FILLER = {"the", "my", "a", "an", "tab", "page", "about", "on", "of", "with", "for", "that",
@@ -25,18 +25,12 @@ def title_matches(title, words):
     return all(re.search(rf"\b{re.escape(w)}", page) for w in words)
 
 
-def hyprctl(*args):
-    return subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=5, check=True).stdout
-
-
 def active():
-    return json.loads(hyprctl("activewindow", "-j"))
+    return platform.backend().active_window()
 
 
 def focus(address):
-    if not re.fullmatch(r"0x[0-9a-f]+", address):
-        raise ValueError("unexpected window address")
-    hyprctl("dispatch", f'hl.dsp.focus({{ window = "address:{address}" }})')
+    platform.backend().focus({"address": address})  # refuses anything that isn't a plain window id
     time.sleep(0.25)
 
 
@@ -44,12 +38,12 @@ def press(address, key):
     """Ctrl+key, but only if the browser still has focus, so it can't land anywhere else."""
     if active().get("address") != address:
         raise RuntimeError("focus moved")
-    subprocess.run(["wtype", "-M", "ctrl", "-k", key, "-m", "ctrl"], timeout=5, check=True)
+    platform.backend().send_ctrl(key)
     time.sleep(0.25)
 
 
 def browser_windows():
-    windows = [w for w in json.loads(hyprctl("clients", "-j")) if w.get("class", "").lower() in BROWSERS]
+    windows = [w for w in platform.backend().windows() if w.get("class", "").lower() in BROWSERS]
     return sorted(windows, key=lambda w: w.get("focusHistoryID", 0))
 
 
@@ -59,7 +53,7 @@ def close(spoken):
     windows = browser_windows()
     if not words:
         # "This tab" means one you can see: stay on the current workspace.
-        here = json.loads(hyprctl("activeworkspace", "-j"))["id"]
+        here = platform.backend().active_workspace()
         windows = [w for w in windows if w.get("workspace", {}).get("id") == here]
     if not windows:
         return None
@@ -85,5 +79,5 @@ def close(spoken):
                     break
         return None
     finally:
-        if home and home in [w["address"] for w in json.loads(hyprctl("clients", "-j"))]:
+        if home and home in [w["address"] for w in platform.backend().windows()]:
             focus(home)

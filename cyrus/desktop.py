@@ -1,30 +1,27 @@
 """Opens apps and web pages on a chosen workspace (by default, the one you're on)."""
-import json
-import re
 import shlex
 import subprocess
 import time
 from pathlib import Path
+
+from . import platform
 
 BROWSERS = ("zen", "chromium", "firefox", "brave-browser", "google-chrome")
 WORDS = {"one": 1, "two": 2, "to": 2, "too": 2, "three": 3, "four": 4, "for": 4, "fore": 4, "five": 5,
          "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 # Opening these again should give a new window, not drag an old one over.
 NEW_EACH_TIME = ("terminal", "foot", "alacritty", "kitty", "ghostty", "nautilus", "editor")
-ERRORS = (OSError, ValueError, KeyError, subprocess.SubprocessError)
-
-
-def hyprctl(*args):
-    return subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=5, check=True).stdout
+# platform.Unsupported is an OSError: a desktop without window control just opens the app.
+ERRORS = (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError)
 
 
 def clients():
-    return json.loads(hyprctl("clients", "-j"))
+    return platform.backend().windows()
 
 
 def spawn(command):
     subprocess.Popen(
-        ["uwsm-app", "--", *command],
+        [*platform.backend().launch_prefix, *command],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True,
     )
@@ -38,26 +35,19 @@ def workspace_number(value):
 
 
 def target_workspace(value):
-    here = json.loads(hyprctl("activeworkspace", "-j"))["id"]
+    here = platform.backend().active_workspace()
     n = workspace_number(value)
     # Each monitor has its own block of ten workspaces.
     return here, ((here - 1) // 10 * 10 + n if n else here)
 
 
-def _address(window):
-    value = window.get("address", "")
-    if not re.fullmatch(r"0x[0-9a-f]+", value):
-        raise ValueError("unexpected window address")
-    return f"address:{value}"
-
-
 def move(window, workspace):
     if window["workspace"]["id"] != workspace:
-        hyprctl("dispatch", f'hl.dsp.window.move({{ workspace = "{int(workspace)}", follow = false, window = "{_address(window)}" }})')
+        platform.backend().move(window, workspace)
 
 
 def focus(window):
-    hyprctl("dispatch", f'hl.dsp.focus({{ window = "{_address(window)}" }})')
+    platform.backend().focus(window)
 
 
 def recent(windows):
@@ -100,7 +90,7 @@ def open_app(command, is_this_app, name="", workspace=None):
 
 def browser_command():
     """The default browser's program, from its desktop entry."""
-    name = subprocess.run(["omarchy-cmd-default-browser"], capture_output=True, text=True, timeout=5).stdout.strip()
+    name = platform.backend().default_browser_entry()
     for folder in (Path.home() / ".local/share", Path("/usr/local/share"), Path("/usr/share")):
         entry = folder / "applications" / name
         if name and entry.is_file():
@@ -117,7 +107,7 @@ def open_url(url, workspace=None):
         browsers = [w for w in clients() if w.get("class", "").lower() in BROWSERS]
         local = [w for w in browsers if w["workspace"]["id"] == target]
         if local:
-            home = json.loads(hyprctl("activewindow", "-j"))
+            home = platform.backend().active_window()
             focus(recent(local))  # new tabs go to the last focused browser window
             time.sleep(0.2)
             spawn(["xdg-open", url])

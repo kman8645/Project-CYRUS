@@ -5,17 +5,20 @@
 3. The tests run on that exact change. If they pass, it goes live and CYRUS restarts.
 4. If CYRUS won't start afterwards, or you say "undo that change", it's reverted.
 """
+import contextlib
 import getpass
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
-from . import builder, config, update
+from . import builder, config, platform, update
 
 INSTRUCTIONS = """You are changing CYRUS, a voice assistant on Omarchy Linux, whose source is in the
 current directory. Read README.md and the code you need, then make the change the user asked for.
@@ -52,6 +55,8 @@ or can't be done, change nothing and reply: CANNOT: <one short plain sentence sa
 Otherwise finish with a short plain-English summary of what you changed."""
 
 TIME_LIMIT = 600
+HEARTBEAT = 3  # seconds between updates of data/drafting.json
+STALE = 15     # a heartbeat older than this means the draft died
 PREFIX = "Self-change: "
 WIDGETS = Path.home() / ".config" / "omarchy" / "plugins"
 OMARCHY = "/usr/share/omarchy/bin/omarchy"
@@ -95,10 +100,78 @@ def changed_files(base, tree):
     return git("diff", "--name-only", base, tree).split()
 
 
+def _status_file():
+    return config.DATA_DIR / "drafting.json"
+
+
+def _write_status(info):
+    path = _status_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(info) + "\n")
+    temp.replace(path)  # the bar never sees half a file
+
+
+@contextlib.contextmanager
+def drafting_status(request):
+    """While drafting, data/drafting.json shows the pid and a heartbeat, so the bar can tell it hasn't crashed."""
+    now = time.time()
+    info = {"pid": os.getpid(), "started": now, "heartbeat": now, "request": " ".join(request.split())[:80]}
+    stop = threading.Event()
+
+    def beat():
+        while not stop.wait(HEARTBEAT):
+            try:
+                _write_status({**info, "heartbeat": time.time()})
+            except OSError:
+                pass
+
+    try:
+        _write_status(info)
+    except OSError:
+        pass  # the indicator is only a nicety
+    thread = threading.Thread(target=beat, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join(timeout=5)
+        _status_file().unlink(missing_ok=True)
+
+
+def drafting():
+    """The status of a draft in progress, or None. A leftover file from a crashed run is cleaned up."""
+    try:
+        info = json.loads(_status_file().read_text())
+        pid, beat = int(info["pid"]), float(info["heartbeat"])
+        float(info["started"])
+        alive = True
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            alive = False
+        except PermissionError:
+            pass
+        if alive and time.time() - beat < STALE:
+            return info
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    _status_file().unlink(missing_ok=True)
+    return None
+
+
 def propose(request):
     """Have Claude Code edit a copy. Returns (base, tree, summary). Raises ValueError with why not."""
     if git("status", "--porcelain").strip():
         raise ValueError("My folder has changes that aren't saved to git yet.")
+    with drafting_status(request):
+        return _propose(request)
+
+
+def _propose(request):
     base = git("rev-parse", "HEAD").strip()
     env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
     with tempfile.TemporaryDirectory(prefix="cyrus-change-") as tmp:
@@ -160,8 +233,8 @@ def clashes(base, ids):
 
 
 def sync_widgets(ids):
-    """Make the installed copies match the project: install, update or remove."""
-    for widget in ids:
+    """Make the installed copies match the project: install, update or remove. Only Omarchy has a bar for them."""
+    for widget in ids if platform.is_omarchy() else []:
         source, target = config.ROOT / "omarchy-plugin" / widget, WIDGETS / widget
         new = not target.exists()
         if target.exists():
@@ -247,7 +320,7 @@ def fingerprint_ok(tries=3):
             print("Timed out waiting for your finger.")
             return False
         except OSError:
-            print("I couldn't check your fingerprint. Set it up with: omarchy-setup-security-fingerprint")
+            print(f"I couldn't check your fingerprint. Set it up with: {platform.backend().fingerprint_hint}")
             return False
         if done.returncode == 0 and "verify-match" in done.stdout:
             return True
@@ -336,7 +409,7 @@ def review(base, tree, summary, request):
 def open_review(folder):
     script = 'cd "$1" && "$2" -m cyrus.selfedit review "$3"; printf "\\nPress Enter to close."; read -r _'
     subprocess.Popen(
-        ["uwsm-app", "--", "xdg-terminal-exec", "sh", "-c", script, "review",
+        [*platform.backend().terminal_command(), "sh", "-c", script, "review",
          str(config.ROOT), sys.executable, str(folder)],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True,
@@ -363,11 +436,15 @@ def main(args):
     folder.mkdir(parents=True)
     for name, text in (("base", base), ("tree", tree), ("summary", summary), ("request", request)):
         (folder / name).write_text(text)
+    ready = config.DATA_DIR / "draft-ready"  # the bar shows "Draft ready" while the review terminal is open
+    ready.write_text(str(folder))
     builder.say("Done. Have a look in the terminal.")
     try:
         open_review(folder)
     except OSError:
         builder.notify(f"To review it, run: cd {config.ROOT} && .venv/bin/python -m cyrus.selfedit review {folder}")
+    finally:
+        ready.unlink(missing_ok=True)
     return 0
 
 

@@ -123,8 +123,61 @@ ShellRoot {
       }
     }
 
+    // A self-change being drafted: CYRUS refreshes data/drafting.json every few seconds while it works.
+    property double draftStarted: 0
+    property bool draftReady: false   // the review terminal is open
+    property bool wasDrafting: false
+    property double judgeAt: 0        // when to decide a vanished draft failed
+    property double failedUntil: 0
+    property double now: Date.now()
+    readonly property bool drafting: draftStarted > 0
+    readonly property string draftText: {
+      if (drafting) {
+        var s = Math.max(0, Math.floor(now / 1000 - draftStarted))
+        return "Drafting change… " + Math.floor(s / 60) + "m " + (s % 60) + "s"
+      }
+      return draftReady ? "Draft ready for review" : (now < failedUntil ? "Draft failed or stopped" : "")
+    }
+
     Theme { id: skin }
     ListModel { id: messages }
+
+    Process {
+      id: draft
+      command: ["sh", "-c", "d=\"${CYRUS_DATA:-" + window.root + "/data}\"; cat \"$d/drafting.json\" 2>/dev/null || echo '{}'; [ -f \"$d/draft-ready\" ] && echo ready || echo none"]
+      stdout: StdioCollector {
+        onStreamFinished: {
+          var lines = text.split("\n")
+          var info = {}
+          try { info = JSON.parse(lines[0]) } catch (e) {}
+          window.now = Date.now()
+          var live = info.started > 0 && info.heartbeat > 0 && window.now / 1000 - info.heartbeat < 15
+          window.draftReady = lines[1] === "ready"
+          window.draftStarted = live ? info.started : 0
+          if (live) {
+            window.wasDrafting = true
+            window.judgeAt = 0
+          } else if (window.wasDrafting) {
+            window.wasDrafting = false
+            window.judgeAt = window.now + 3000  // give the review terminal a moment to appear
+          }
+          if (window.draftReady) {
+            window.judgeAt = 0
+          } else if (window.judgeAt > 0 && window.now >= window.judgeAt) {
+            window.judgeAt = 0
+            window.failedUntil = window.now + 10000
+          }
+        }
+      }
+    }
+
+    Timer {
+      interval: 1000
+      running: true
+      repeat: true
+      triggeredOnStart: true
+      onTriggered: draft.running = true
+    }
 
     Process {
       id: bridge
@@ -189,6 +242,26 @@ ShellRoot {
         }
         Button { theme: skin; text: window.showWork ? "Hide work" : "Show work"; onClicked: window.showWork = !window.showWork }
         Button { theme: skin; text: "New chat"; onClicked: window.newChat() }
+      }
+
+      // A change being drafted, so a long wait doesn't look like a crash.
+      RowLayout {
+        Layout.fillWidth: true
+        visible: window.draftText !== ""
+        spacing: 8
+
+        Mark {
+          theme: skin
+          size: 14
+          barColor: window.drafting || window.draftReady ? skin.accent : skin.red
+          pulsing: window.drafting
+        }
+        Text {
+          text: window.draftText
+          color: window.drafting || window.draftReady ? skin.foreground : skin.red
+          font.family: "monospace"
+          font.pixelSize: skin.textSize - 1
+        }
       }
 
       Item {

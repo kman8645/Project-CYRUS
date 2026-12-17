@@ -1,4 +1,4 @@
-import subprocess
+from cyrus import platform
 
 WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
@@ -8,5 +8,8 @@ def run(number=""):
     n = WORDS.index(text) + 1 if text in WORDS else int(text) if text.isdigit() else 0
     if not 1 <= n <= 10:
         return "Workspaces go from 1 to 10."
-    subprocess.run(["hyprctl", "dispatch", f"o.workspaces.focus({n})"], capture_output=True, timeout=5, check=True)
+    try:
+        platform.backend().switch_workspace(n)
+    except platform.Unsupported as e:
+        return str(e)
     return f"Workspace {n}."

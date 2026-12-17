@@ -1,11 +1,9 @@
 """Closes windows the same way Super+W does, so apps can still ask to save."""
 import importlib.util
-import json
 import re
-import subprocess
 from pathlib import Path
 
-from cyrus import desktop
+from cyrus import desktop, platform
 
 spec = importlib.util.spec_from_file_location("cyrus_tabs", Path(__file__).with_name("tabs.py"))
 tabs = importlib.util.module_from_spec(spec)
@@ -64,13 +62,16 @@ EVERYWHERE = re.compile(r"\b(?:everywhere|(?:on|in|across|from) (?:all|every)(?:
 NUMBERED = re.compile(r"\b(?:on|in|from) workspace (\w+)", re.IGNORECASE)
 
 
-def hypr_json(what):
-    result = subprocess.run(["hyprctl", what, "-j"], capture_output=True, text=True, timeout=5)
-    return json.loads(result.stdout)
-
-
 def run(app="", workspace=""):
+    try:
+        return close_windows(app, workspace)
+    except platform.Unsupported as e:
+        return str(e)
+
+
+def close_windows(app, workspace):
     """Closes windows on the current workspace, unless told "everywhere" or given a number."""
+    desk = platform.backend()
     everywhere = bool(EVERYWHERE.search(app)) or str(workspace).lower() in ("all", "every", "everywhere")
     app = EVERYWHERE.sub("", app)
     if m := NUMBERED.search(app):
@@ -84,10 +85,10 @@ def run(app="", workspace=""):
     current = not name or name in ("this", "that", "current", "this current")
     if squash(name).rstrip("s") in TERMINALS:
         return "I leave terminals alone. Something might be running."
-    found = [hypr_json("activewindow")] if current else hypr_json("clients")
+    found = [desk.active_window()] if current else desk.windows()
     windows = [w for w in found if w.get("address") and (current or matches_any(w.get("class", ""), name))]
     if windows and not current and not everywhere:
-        here = hypr_json("activeworkspace")["id"]
+        here = desk.active_workspace()
         n = desktop.workspace_number(workspace)
         wanted = (here - 1) // 10 * 10 + n if n else here
         elsewhere = sorted({(w["workspace"]["id"] - 1) % 10 + 1 for w in windows})
@@ -104,11 +105,7 @@ def run(app="", workspace=""):
         # Not an app, so maybe a website or a search open in a tab.
         return close_tab(name) if tabs.words_for(name) else f"{name} isn't open."
     for window in windows:
-        address = window["address"]
-        if not re.fullmatch(r"0x[0-9a-f]+", address):
+        if not platform.WINDOW_ID.fullmatch(window["address"]):
             continue
-        subprocess.run(
-            ["hyprctl", "dispatch", f'hl.dsp.window.close({{ window = "address:{address}" }})'],
-            capture_output=True, timeout=5, check=True,
-        )
+        desk.close(window)
     return "Closing it." if current else f"Closing {name}."

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # CYRUS setup script. Run it with:  bash install.sh   (works even without the executable
 # bit and from fish). Intent: it should also be marked executable (chmod +x install.sh).
-# Targets Omarchy Linux, runs as the normal user, never uses sudo, never installs system
-# packages. Safe to run again: it refreshes things and skips finished work.
+# Targets Omarchy Linux (Arch), Linux Mint and Pop!_OS. Runs as the normal user, never uses
+# sudo, never installs system packages (on Mint and Pop it only lists the missing ones).
+# Safe to run again: it refreshes things and skips finished work.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -36,7 +37,8 @@ usage() {
   cat <<'EOF'
 Usage: bash install.sh [options]
 
-Sets up CYRUS from this checkout. Never uses sudo and never installs system packages.
+Sets up CYRUS from this checkout. Never uses sudo and never installs system packages
+(on Linux Mint and Pop!_OS it lists the missing apt packages and the command to get them).
 Safe to run again (for example after "update yourself" to pick up new requirements).
 
 Options:
@@ -131,6 +133,51 @@ is_omarchy() {
   have omarchy-version || [ -d "$HOME_DIR/.local/share/omarchy" ] || [ -d /usr/share/omarchy ]
 }
 
+os_field() { # os_field ID -> that value from /etc/os-release (empty if there is none)
+  [ -r /etc/os-release ] || return 0
+  grep -E "^$1=" /etc/os-release | head -n 1 | cut -d= -f2- | tr -d '"' || true
+}
+
+distro_family() { # arch (Omarchy, Arch), debian (Mint, Pop!_OS, Ubuntu, Debian) or other
+  local ids
+  ids=" $(os_field ID) $(os_field ID_LIKE) "
+  if is_omarchy; then echo arch; return 0; fi
+  case "$ids" in
+    *" arch "*|*" omarchy "*) echo arch ;;
+    *" debian "*|*" ubuntu "*|*" linuxmint "*|*" pop "*) echo debian ;;
+    *) echo other ;;
+  esac
+}
+
+FAMILY="$(distro_family)"
+case "$FAMILY" in
+  arch) INSTALL_CMD="sudo pacman -S" ;;
+  debian) INSTALL_CMD="sudo apt install" ;;
+  *) INSTALL_CMD="(use your package manager to install)" ;;
+esac
+
+# What Mint and Pop!_OS need from apt. Only listed, never installed from here.
+APT_PKGS=(python3-gi python3-venv libportaudio2 fprintd wmctrl xdotool libnotify-bin playerctl)
+
+check_apt_packages() {
+  local p missing=()
+  if ! have dpkg-query; then
+    say "  system packages: can't check (dpkg-query not found)"
+    return 0
+  fi
+  for p in "${APT_PKGS[@]}"; do
+    [ "$(dpkg-query -W -f='${Status}' "$p" 2>/dev/null || true)" = "install ok installed" ] || missing+=("$p")
+  done
+  if [ "${#missing[@]}" = 0 ]; then
+    say "  system packages: all there (${APT_PKGS[*]})"
+    return 0
+  fi
+  say "  system packages: missing ${missing[*]}"
+  say "  To install them, run this yourself (CYRUS never runs sudo):"
+  say "    sudo apt install ${missing[*]}"
+  skip "system packages still to install: ${missing[*]}"
+}
+
 venv_python() { printf '%s' "$ROOT/.venv/bin/python"; }
 
 render_unit() { # print a unit file with the real checkout path
@@ -196,8 +243,10 @@ do_uninstall() {
 step1() {
   step 1 "Checking what you already have"
   local missing=0
-  have git && say "  git: found" || { say "  git: MISSING. Install it with: sudo pacman -S git (CYRUS updates need it)"; missing=1; }
-  have curl && say "  curl: found" || { say "  curl: MISSING. Install it with: sudo pacman -S curl (needed to download models)"; missing=1; }
+  say "  System: $(os_field PRETTY_NAME) (${XDG_CURRENT_DESKTOP:-unknown desktop}, ${XDG_SESSION_TYPE:-unknown session})"
+  have git && say "  git: found" || { say "  git: MISSING. Install it with: $INSTALL_CMD git (CYRUS updates need it)"; missing=1; }
+  have curl && say "  curl: found" || { say "  curl: MISSING. Install it with: $INSTALL_CMD curl (needed to download models)"; missing=1; }
+  if [ "$FAMILY" = debian ]; then check_apt_packages; fi
   # Optional: only remote control needs Tailscale. Never counts as missing, never installed here.
   if [ "$NOVOICE" != 1 ]; then
     if have tailscale; then
@@ -213,7 +262,11 @@ step1() {
         say "  tailscale: not logged in (run: sudo tailscale up)"
       fi
     else
-      say "  tailscale: not installed (optional, needed for remote control between your CYRUS devices). Install with: sudo pacman -S tailscale && sudo systemctl enable --now tailscaled && sudo tailscale up"
+      if [ "$FAMILY" = debian ]; then
+        say "  tailscale: not installed (optional, needed for remote control between your CYRUS devices). Follow https://tailscale.com/download/linux, then: sudo systemctl enable --now tailscaled && sudo tailscale up"
+      else
+        say "  tailscale: not installed (optional, needed for remote control between your CYRUS devices). Install with: sudo pacman -S tailscale && sudo systemctl enable --now tailscaled && sudo tailscale up"
+      fi
     fi
   fi
   if have uv; then
@@ -255,7 +308,7 @@ step1() {
   if is_omarchy; then
     say "  Omarchy: found"
   else
-    say "  Omarchy: not detected. Continuing, but bar widgets will be skipped and some features may not work."
+    say "  Omarchy: not detected. Continuing without the Omarchy bar widgets. Window control depends on your desktop (see the README)."
   fi
   if have claude; then
     say "  Claude Code: found"
@@ -399,7 +452,7 @@ step6() {
 
 step7() {
   step 7 "Omarchy bar widgets"
-  if ! is_omarchy; then skip "bar widgets (Omarchy not detected)"; return 0; fi
+  if ! is_omarchy; then skip "bar widgets (Omarchy only, so left out on $(os_field PRETTY_NAME))"; return 0; fi
   local id pending=()
   for id in "${WIDGETS[@]}"; do
     if [ -d "$PLUGIN_DIR/$id" ] && diff -rq "$ROOT/omarchy-plugin/$id" "$PLUGIN_DIR/$id" >/dev/null 2>&1; then
